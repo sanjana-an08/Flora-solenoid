@@ -499,9 +499,9 @@
       {
         id: 3,
         wingCode: "Wing 03",
-        name: "Herbarium Pin-Vault",
+        name: "Crumbling Garden",
         floraSpecies: "Crimson Camellia",
-        initialContamination: 24,
+        initialContamination: 18,
         palette: {
           skyTop: "#132226",
           skyBottom: "#24423b",
@@ -509,17 +509,24 @@
           glassTint: "rgba(216, 243, 220, 0.17)",
           vineColor: "#52b788"
         },
-        spawn: { x: 130, y: 540 },
-        exitGate: { x: 1125, y: 520 },
+        spawn: { x: 115, y: 550 },
+        exitGate: { x: 1145, y: 480 },
+        sporeAnchors: [
+          { x: 640, y: 310, rx: 68, ry: 38, driftX: 70, driftY: 20, speed: 0.46 },
+          { x: 930, y: 475, rx: 66, ry: 38, driftX: 45, driftY: 22, speed: 0.5 }
+        ],
         platformLayout: {
-          landingStart: { x: 56, y: 600, w: 255, h: 38, material: "metal" },
+          landingStart: { x: 56, y: 610, w: 180, h: 36, material: "planter" },
           segments: [
-            { kind: "elevated", x: 325, y: 545, w: 85, h: 22, material: "glass", unstable: true },
-            { kind: "elevated", x: 420, y: 485, w: 185, h: 24, material: "glass" },
-            { kind: "elevated", x: 650, y: 390, w: 205, h: 24, material: "glass" },
-            { kind: "elevated", x: 840, y: 495, w: 85, h: 22, material: "glass", unstable: true }
+            { kind: "elevated", x: 311, y: 555, w: 74, h: 22, material: "glass", unstable: true },
+            { kind: "stable", x: 470, y: 495, w: 175, h: 24, material: "metal" },
+            { kind: "elevated", x: 720, y: 440, w: 72, h: 22, material: "glass", unstable: true },
+            { kind: "stable", x: 877, y: 375, w: 190, h: 24, material: "planter" },
+            { kind: "elevated", x: 695, y: 575, w: 74, h: 22, material: "glass", unstable: true },
+            { kind: "elevated", x: 845, y: 595, w: 74, h: 22, material: "glass", unstable: true },
+            { kind: "stable", x: 1095, y: 465, w: 90, h: 22, material: "metal" }
           ],
-          landingExit: { x: 930, y: 600, w: 294, h: 38, material: "planter" }
+          landingExit: { x: 1030, y: 560, w: 195, h: 36, material: "planter" }
         },
         vines: [
           { x: 310, y: 28, length: 200, phase: 0.5, blossoms: 3, planter: false },
@@ -527,27 +534,27 @@
           { x: 1090, y: 32, length: 190, phase: 3.1, blossoms: 2, planter: false }
         ],
         solenoids: [
-          { x: 735, y: 354, currentDir: "up", targetDir: "left", targetLockId: "LOCK-03A", energized: false, label: "SOL-C1" },
-          { x: 945, y: 564, currentDir: "left", targetDir: "right", targetLockId: "LOCK-03B", energized: false, label: "SOL-C2" }
+          { x: 525, y: 459, currentDir: "up", targetDir: "right", targetLockId: "LOCK-03A", energized: false, label: "SOL-C1" },
+          { x: 990, y: 339, currentDir: "left", targetDir: "down", targetLockId: "LOCK-03B", energized: false, label: "SOL-C2" }
         ],
         pinLocks: [
-          { x: 495, y: 423, pins: 2, activated: false, label: "LOCK-03A" },
-          { x: 1015, y: 538, pins: 3, activated: false, label: "LOCK-03B" }
+          { x: 900, y: 313, pins: 2, activated: false, label: "LOCK-03A" },
+          { x: 1045, y: 498, pins: 3, activated: false, label: "LOCK-03B" }
         ],
-        gauges: [{ x: 280, y: 562 }],
+        gauges: [{ x: 490, y: 457 }],
         floraProps: [
-          { x: 195, y: 565, kind: "pressed", hue: "#e76f51" },
-          { x: 695, y: 355, kind: "pressed", hue: "#e9c46a" },
-          { x: 965, y: 565, kind: "bloom", hue: "#e76f51" },
-          { x: 1165, y: 565, kind: "fern", hue: "#52b788" }
+          { x: 195, y: 575, kind: "pressed", hue: "#e76f51" },
+          { x: 960, y: 340, kind: "pressed", hue: "#e9c46a" },
+          { x: 1185, y: 525, kind: "bloom", hue: "#e76f51" },
+          { x: 100, y: 575, kind: "fern", hue: "#52b788" }
         ]
       },
       {
         id: 4,
         wingCode: "Wing 04",
-        name: "Orchid Mezzanine",
+        name: "Spore Drift Chamber",
         floraSpecies: "Velvet Slipper Orchid",
-        initialContamination: 29,
+        initialContamination: 20,
         palette: {
           skyTop: "#151f2b",
           skyBottom: "#254441",
@@ -555,19 +562,31 @@
           glassTint: "rgba(199, 232, 224, 0.19)",
           vineColor: "#40916c"
         },
-        spawn: { x: 140, y: 560 },
-        exitGate: { x: 1110, y: 230 },
+        spawn: { x: 115, y: 540 },
+        exitGate: { x: 1120, y: 255 },
+        sporeAnchors: [
+          { x: 415, y: 495, rx: 74, ry: 44, driftX: 48, driftY: 22, speed: 0.62 },
+          { x: 645, y: 435, rx: 74, ry: 42, driftX: 52, driftY: 20, speed: 0.66 },
+          { x: 555, y: 285, rx: 72, ry: 40, driftX: 50, driftY: 18, speed: 0.68 },
+          { x: 790, y: 255, rx: 70, ry: 40, driftX: 42, driftY: 18, speed: 0.72 }
+        ],
+        safeZones: [
+          { x: 150, y: 562, label: "SAFE ZONE" },
+          { x: 192, y: 348, label: "SAFE SANCTUARY" },
+          { x: 1085, y: 298, label: "SAFE EXIT" }
+        ],
         platformLayout: {
-          landingStart: { x: 66, y: 620, w: 215, h: 36, material: "planter" },
+          landingStart: { x: 56, y: 600, w: 195, h: 36, material: "planter" },
           segments: [
-            { kind: "elevated", x: 290, y: 580, w: 75, h: 22, material: "glass", unstable: true },
-            { kind: "stable", x: 375, y: 540, w: 170, h: 22, material: "metal" },
-            { kind: "elevated", x: 600, y: 450, w: 180, h: 22, material: "glass", unstable: true },
-            { kind: "elevated", x: 340, y: 340, w: 190, h: 22, material: "glass" },
-            { kind: "stable", x: 640, y: 270, w: 210, h: 22, material: "metal" },
-            { kind: "elevated", x: 865, y: 290, w: 70, h: 22, material: "glass", unstable: true }
+            { kind: "stable", x: 320, y: 550, w: 185, h: 24, material: "metal" },
+            { kind: "elevated", x: 565, y: 495, w: 190, h: 24, material: "glass" },
+            { kind: "elevated", x: 315, y: 430, w: 110, h: 22, material: "glass", unstable: true },
+            { kind: "stable", x: 110, y: 385, w: 165, h: 24, material: "planter" },
+            { kind: "stable", x: 465, y: 345, w: 185, h: 24, material: "metal" },
+            { kind: "elevated", x: 705, y: 305, w: 185, h: 24, material: "glass" },
+            { kind: "elevated", x: 810, y: 465, w: 85, h: 22, material: "glass", unstable: true }
           ],
-          landingExit: { x: 945, y: 310, w: 269, h: 30, material: "planter" }
+          landingExit: { x: 960, y: 335, w: 260, h: 36, material: "planter" }
         },
         vines: [
           { x: 250, y: 30, length: 225, phase: 1.0, blossoms: 4, planter: true },
@@ -575,15 +594,19 @@
           { x: 890, y: 28, length: 245, phase: 0.4, blossoms: 4, planter: true }
         ],
         solenoids: [
-          { x: 430, y: 504, currentDir: "down", targetDir: "up", targetLockId: "LOCK-04", energized: false, label: "SOL-D1" },
-          { x: 710, y: 234, currentDir: "up", targetDir: "right", targetLockId: "LOCK-04", energized: false, label: "SOL-D2" }
+          { x: 385, y: 514, currentDir: "down", targetDir: "up", targetLockId: "LOCK-04A", energized: false, label: "SOL-D1" },
+          { x: 530, y: 309, currentDir: "up", targetDir: "right", targetLockId: "LOCK-04A", energized: false, label: "SOL-D2" },
+          { x: 775, y: 269, currentDir: "left", targetDir: "right", targetLockId: "LOCK-04B", energized: false, label: "SOL-D3" }
         ],
-        pinLocks: [{ x: 1020, y: 248, pins: 3, activated: false, label: "LOCK-04" }],
-        gauges: [{ x: 392, y: 502 }, { x: 668, y: 232 }],
+        pinLocks: [
+          { x: 635, y: 433, pins: 2, activated: false, label: "LOCK-04A" },
+          { x: 995, y: 273, pins: 3, activated: false, label: "LOCK-04B" }
+        ],
+        gauges: [{ x: 345, y: 512 }, { x: 492, y: 307 }],
         floraProps: [
-          { x: 205, y: 585, kind: "bloom", hue: "#f28482" },
-          { x: 420, y: 305, kind: "pressed", hue: "#e9c46a" },
-          { x: 980, y: 275, kind: "bloom", hue: "#f6bd60" }
+          { x: 195, y: 565, kind: "bloom", hue: "#f28482" },
+          { x: 165, y: 350, kind: "pressed", hue: "#e9c46a" },
+          { x: 1180, y: 300, kind: "bloom", hue: "#f6bd60" }
         ]
       },
       {
@@ -923,6 +946,7 @@
       this._drawVines(ctx, level.vines, level.palette.vineColor, elapsed);
       this._drawPlatforms(ctx, level.platforms, level.palette.glassTint, runtimeLevel.unstableTiles);
       this._drawMechanicalGauges(ctx, level.gauges || [], elapsed);
+      this._drawSafeZoneMarkers(ctx, level.safeZones || []);
       this._drawFloraProps(ctx, level.floraProps, elapsed);
       this._drawSolenoids(ctx, runtimeLevel.solenoids, elapsed, nearestSolenoid, appState);
       this._drawPinLocks(ctx, runtimeLevel.pinLocks, elapsed);
@@ -2246,6 +2270,30 @@
       ctx.restore();
     }
 
+    _drawSafeZoneMarkers(ctx, safeZones) {
+      if (!safeZones || safeZones.length === 0) return;
+      ctx.save();
+      for (const zone of safeZones) {
+        ctx.font = "700 9px ui-monospace, SFMono-Regular, Consolas, monospace";
+        const w = ctx.measureText(zone.label).width + 16;
+        const x = zone.x - w * 0.5;
+        const y = zone.y;
+
+        ctx.fillStyle = "rgba(13, 42, 31, 0.88)";
+        ctx.strokeStyle = "#74c69d";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, 16, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#b7e4c7";
+        ctx.textAlign = "center";
+        ctx.fillText(zone.label, zone.x, y + 11);
+      }
+      ctx.restore();
+    }
+
     _drawPollenMotes(ctx) {
       ctx.save();
       ctx.fillStyle = "rgba(244, 219, 147, 0.58)";
@@ -2605,8 +2653,8 @@
       const table = [
         { requiredPulses: 2, beatPeriod: 1.4, windowHalf: 0.22 },
         { requiredPulses: 3, beatPeriod: 1.24, windowHalf: 0.19 },
-        { requiredPulses: 3, beatPeriod: 1.22, windowHalf: 0.18 },
-        { requiredPulses: 3, beatPeriod: 1.14, windowHalf: 0.165 },
+        { requiredPulses: 3, beatPeriod: 1.2, windowHalf: 0.185 },
+        { requiredPulses: 3, beatPeriod: 1.12, windowHalf: 0.17 },
         { requiredPulses: 4, beatPeriod: 1.06, windowHalf: 0.155 },
         { requiredPulses: 4, beatPeriod: 0.98, windowHalf: 0.145 },
         { requiredPulses: 4, beatPeriod: 0.9, windowHalf: 0.135 },
@@ -3000,8 +3048,8 @@
       const table = [
         { cloudCount: 1, safeDuration: 5.5, warningDuration: 2.4, dangerDuration: 2.8, ratePerSec: 7 },
         { cloudCount: 2, safeDuration: 3.8, warningDuration: 1.8, dangerDuration: 3.6, ratePerSec: 12 },
-        { cloudCount: 2, safeDuration: 4.2, warningDuration: 1.9, dangerDuration: 3.8, ratePerSec: 13 },
-        { cloudCount: 2, safeDuration: 3.9, warningDuration: 1.8, dangerDuration: 4.0, ratePerSec: 15 },
+        { cloudCount: 2, safeDuration: 4.4, warningDuration: 2.0, dangerDuration: 3.4, ratePerSec: 12 },
+        { cloudCount: 4, safeDuration: 2.5, warningDuration: 1.5, dangerDuration: 3.4, ratePerSec: 17 },
         { cloudCount: 3, safeDuration: 3.6, warningDuration: 1.7, dangerDuration: 4.2, ratePerSec: 17 },
         { cloudCount: 3, safeDuration: 3.3, warningDuration: 1.6, dangerDuration: 4.4, ratePerSec: 19 },
         { cloudCount: 3, safeDuration: 3.0, warningDuration: 1.5, dangerDuration: 4.6, ratePerSec: 22 },
