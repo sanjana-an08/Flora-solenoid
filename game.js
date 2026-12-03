@@ -117,11 +117,13 @@
         misaligned: 174.61,
         tumbler: 698.46,
         crack: 311.13,
-        crumble: 130.81
+        crumble: 130.81,
+        sporeWarn: 369.99,
+        alarm: 146.83
       };
 
       osc.type =
-        type === "solenoid" || type === "misaligned" || type === "crumble"
+        type === "solenoid" || type === "misaligned" || type === "crumble" || type === "alarm"
           ? "triangle"
           : "sine";
       osc.frequency.setValueAtTime(freqMap[type] || 523.25, now);
@@ -906,7 +908,9 @@
         runtimeLevel.objectives
       );
       this._drawSpawnSpecimenMarker(ctx, runtimeLevel.player, elapsed, appState);
+      this._drawSporeClouds(ctx, runtimeLevel.sporeState, elapsed);
       this._drawPollenMotes(ctx);
+      this._drawSporeScreenEffects(ctx, runtimeLevel.contamination, elapsed, W, H, appState);
       this._drawConservatoryPerimeterFrame(ctx, W, H);
     }
 
@@ -2008,6 +2012,147 @@
       }
     }
 
+    _drawSporeClouds(ctx, sporeState, elapsed) {
+      if (!sporeState || !Array.isArray(sporeState.clouds)) return;
+
+      ctx.save();
+      for (const cloud of sporeState.clouds) {
+        const isDanger = cloud.phase === "danger";
+        const isWarning = cloud.phase === "warning";
+
+        // Multi-puff radial green/amber haze
+        const hazeColor = isDanger
+          ? "64, 214, 104"
+          : isWarning
+            ? "224, 210, 88"
+            : "149, 213, 178";
+        const hazeAlpha = isDanger
+          ? 0.36 + Math.sin(elapsed * 6) * 0.08
+          : isWarning
+            ? 0.24 + Math.sin(elapsed * 8) * 0.07
+            : 0.14;
+
+        const puffOffsets = [
+          { dx: 0, dy: 0, s: 1.0 },
+          { dx: -cloud.rx * 0.42, dy: 6, s: 0.72 },
+          { dx: cloud.rx * 0.44, dy: -4, s: 0.74 }
+        ];
+
+        for (const puff of puffOffsets) {
+          const px = cloud.x + puff.dx;
+          const py = cloud.y + puff.dy;
+          const rad = Math.max(cloud.rx, cloud.ry) * puff.s;
+          const grad = ctx.createRadialGradient(px, py, 6, px, py, rad);
+          grad.addColorStop(0, `rgba(${hazeColor}, ${hazeAlpha})`);
+          grad.addColorStop(0.6, `rgba(${hazeColor}, ${hazeAlpha * 0.55})`);
+          grad.addColorStop(1, `rgba(${hazeColor}, 0)`);
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.ellipse(px, py, cloud.rx * puff.s, cloud.ry * puff.s, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Animated floating spore particles inside cloud
+        for (const pt of cloud.particles) {
+          const ptx = cloud.x + Math.cos(pt.angle) * cloud.rx * pt.distFrac;
+          const pty = cloud.y + Math.sin(pt.angle * 1.15) * cloud.ry * pt.distFrac;
+          ctx.fillStyle = isDanger
+            ? "rgba(155, 255, 145, 0.9)"
+            : isWarning
+              ? "rgba(255, 243, 176, 0.85)"
+              : "rgba(183, 228, 199, 0.6)";
+          ctx.beginPath();
+          ctx.arc(ptx, pty, isDanger ? pt.radius * 1.25 : pt.radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Phase perimeter & warning indicator before spores turn dangerous
+        if (isWarning) {
+          ctx.strokeStyle = "rgba(244, 196, 78, 0.82)";
+          ctx.lineWidth = 2;
+          ctx.setLineDash([6, 5]);
+          ctx.beginPath();
+          ctx.ellipse(cloud.x, cloud.y, cloud.rx, cloud.ry, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = "rgba(54, 42, 14, 0.92)";
+          ctx.strokeStyle = "#ffd166";
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.roundRect(cloud.x - 56, cloud.y - cloud.ry - 22, 112, 18, 5);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = "#fff3b0";
+          ctx.font = "700 9.5px ui-monospace, SFMono-Regular, Consolas, monospace";
+          ctx.textAlign = "center";
+          ctx.fillText(`⚠ SPORE SURGE ${cloud.phaseRemaining.toFixed(1)}s`, cloud.x, cloud.y - cloud.ry - 10);
+        } else if (isDanger) {
+          ctx.strokeStyle = "rgba(105, 219, 124, 0.75)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(cloud.x, cloud.y, cloud.rx, cloud.ry, 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.fillStyle = "rgba(14, 44, 22, 0.92)";
+          ctx.strokeStyle = "#69db7c";
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.roundRect(cloud.x - 48, cloud.y - cloud.ry - 22, 96, 18, 5);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = "#b2f2bb";
+          ctx.font = "700 9.5px ui-monospace, SFMono-Regular, Consolas, monospace";
+          ctx.textAlign = "center";
+          ctx.fillText(`☠ TOXIC ${cloud.phaseRemaining.toFixed(1)}s`, cloud.x, cloud.y - cloud.ry - 10);
+        }
+      }
+      ctx.restore();
+    }
+
+    _drawSporeScreenEffects(ctx, contamination, elapsed, W, H, appState) {
+      if (!contamination || appState !== GAME_CONFIG.STATES.PLAYING) return;
+      const ratio = contamination.current / contamination.max;
+      if (!contamination.inDanger && ratio < 0.65) return;
+
+      ctx.save();
+      const pulse = 0.5 + Math.sin(elapsed * 7) * 0.25;
+      const edgeAlpha = contamination.inDanger
+        ? 0.22 + pulse * 0.14
+        : (ratio - 0.65) * 0.45;
+
+      const vignette = ctx.createRadialGradient(
+        W * 0.5,
+        H * 0.5,
+        W * 0.26,
+        W * 0.5,
+        H * 0.5,
+        W * 0.68
+      );
+      vignette.addColorStop(0, "rgba(64, 192, 87, 0)");
+      vignette.addColorStop(1, `rgba(64, 192, 87, ${edgeAlpha})`);
+      ctx.fillStyle = vignette;
+      ctx.fillRect(0, 0, W, H);
+
+      if (contamination.inDanger) {
+        ctx.fillStyle = "rgba(18, 48, 24, 0.92)";
+        ctx.strokeStyle = "#69db7c";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.roundRect(W * 0.5 - 140, 18, 280, 24, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#d8f5a2";
+        ctx.font = "700 11px ui-monospace, SFMono-Regular, Consolas, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText("⚠ SPORE EXPOSURE · CONTAMINATION RISING", W * 0.5, 34);
+      }
+      ctx.restore();
+    }
+
     _drawPollenMotes(ctx) {
       ctx.save();
       ctx.fillStyle = "rgba(244, 219, 147, 0.58)";
@@ -2196,9 +2341,11 @@
         contamination: {
           current: blueprint.initialContamination,
           initial: blueprint.initialContamination,
-          max: 100
+          max: 100,
+          inDanger: false
         },
-        unstableTiles: freshUnstableTiles
+        unstableTiles: freshUnstableTiles,
+        sporeState: SporeSystem.createInitialSporeState(blueprint)
       };
 
       return this.runtimeLevel;
@@ -2753,7 +2900,144 @@
   }
 
   /* -------------------------------------------------------------------------
-   * 12. Game Engine & HUD Coordinator
+   * 12. Spore-Drift Contamination System (Safe/Warn/Danger Cycles)
+   * ---------------------------------------------------------------------- */
+  class SporeSystem {
+    static getConfig(levelId) {
+      const table = [
+        { cloudCount: 1, safeDuration: 5.0, warningDuration: 2.2, dangerDuration: 3.2, ratePerSec: 9 },
+        { cloudCount: 2, safeDuration: 4.6, warningDuration: 2.0, dangerDuration: 3.5, ratePerSec: 11 },
+        { cloudCount: 2, safeDuration: 4.2, warningDuration: 1.9, dangerDuration: 3.8, ratePerSec: 13 },
+        { cloudCount: 2, safeDuration: 3.9, warningDuration: 1.8, dangerDuration: 4.0, ratePerSec: 15 },
+        { cloudCount: 3, safeDuration: 3.6, warningDuration: 1.7, dangerDuration: 4.2, ratePerSec: 17 },
+        { cloudCount: 3, safeDuration: 3.3, warningDuration: 1.6, dangerDuration: 4.4, ratePerSec: 19 },
+        { cloudCount: 3, safeDuration: 3.0, warningDuration: 1.5, dangerDuration: 4.6, ratePerSec: 22 },
+        { cloudCount: 4, safeDuration: 2.7, warningDuration: 1.4, dangerDuration: 4.8, ratePerSec: 25 }
+      ];
+      const idx = Math.max(0, Math.min(table.length - 1, (levelId || 1) - 1));
+      return table[idx];
+    }
+
+    static createInitialSporeState(blueprint) {
+      const cfg = SporeSystem.getConfig(blueprint.id);
+      const anchors = [
+        { x: 620, y: 430, rx: 78, ry: 46, driftX: 65, driftY: 28, speed: 0.48 },
+        { x: 370, y: 470, rx: 72, ry: 44, driftX: 52, driftY: 32, speed: 0.56 },
+        { x: 890, y: 390, rx: 74, ry: 45, driftX: 58, driftY: 30, speed: 0.52 },
+        { x: 640, y: 270, rx: 70, ry: 42, driftX: 85, driftY: 26, speed: 0.62 }
+      ];
+
+      const clouds = [];
+      for (let i = 0; i < cfg.cloudCount; i += 1) {
+        const a = anchors[i % anchors.length];
+        const particles = [];
+        for (let p = 0; p < 16; p += 1) {
+          const angle = (p / 16) * Math.PI * 2;
+          particles.push({
+            angle,
+            distFrac: 0.25 + ((p * 37) % 65) / 100,
+            radius: 1.8 + (p % 3) * 0.9,
+            speed: 0.4 + (p % 4) * 0.22
+          });
+        }
+
+        clouds.push({
+          id: `SPORE-${blueprint.id}-${i + 1}`,
+          baseX: a.x,
+          baseY: a.y,
+          x: a.x,
+          y: a.y,
+          rx: a.rx,
+          ry: a.ry,
+          driftX: a.driftX,
+          driftY: a.driftY,
+          driftSpeed: a.speed,
+          driftTime: i * 1.4,
+          cycleTimer: i * 2.1,
+          phase: "safe",
+          phaseRemaining: cfg.safeDuration,
+          particles
+        });
+      }
+
+      return {
+        config: cfg,
+        clouds
+      };
+    }
+
+    constructor(audioManager) {
+      this.audio = audioManager;
+    }
+
+    _playerOverlapsCloud(player, cloud) {
+      const px = player.x + player.w * 0.5;
+      const py = player.y + player.h * 0.5;
+      const dx = (px - cloud.x) / (cloud.rx + player.w * 0.35);
+      const dy = (py - cloud.y) / (cloud.ry + player.h * 0.35);
+      return dx * dx + dy * dy <= 1;
+    }
+
+    update(runtimeLevel, dt) {
+      const sporeState = runtimeLevel.sporeState;
+      if (!sporeState) {
+        return { exposed: false, gameOver: false };
+      }
+
+      const cfg = sporeState.config;
+      const totalCycle = cfg.safeDuration + cfg.warningDuration + cfg.dangerDuration;
+      const player = runtimeLevel.player;
+      let exposed = false;
+
+      for (const cloud of sporeState.clouds) {
+        cloud.driftTime += dt * cloud.driftSpeed;
+        cloud.x = cloud.baseX + Math.sin(cloud.driftTime) * cloud.driftX;
+        cloud.y = cloud.baseY + Math.sin(cloud.driftTime * 1.4) * cloud.driftY;
+
+        for (const pt of cloud.particles) {
+          const speedMult = cloud.phase === "danger" ? 2.1 : cloud.phase === "warning" ? 1.5 : 0.7;
+          pt.angle += pt.speed * speedMult * dt;
+        }
+
+        const prevPhase = cloud.phase;
+        cloud.cycleTimer = (cloud.cycleTimer + dt) % totalCycle;
+
+        if (cloud.cycleTimer < cfg.safeDuration) {
+          cloud.phase = "safe";
+          cloud.phaseRemaining = cfg.safeDuration - cloud.cycleTimer;
+        } else if (cloud.cycleTimer < cfg.safeDuration + cfg.warningDuration) {
+          cloud.phase = "warning";
+          cloud.phaseRemaining = cfg.safeDuration + cfg.warningDuration - cloud.cycleTimer;
+          if (prevPhase !== "warning") {
+            this.audio.playCue("sporeWarn");
+          }
+        } else {
+          cloud.phase = "danger";
+          cloud.phaseRemaining = totalCycle - cloud.cycleTimer;
+        }
+
+        if (cloud.phase === "danger" && this._playerOverlapsCloud(player, cloud)) {
+          exposed = true;
+        }
+      }
+
+      runtimeLevel.contamination.inDanger = exposed;
+      if (exposed) {
+        runtimeLevel.contamination.current = Math.min(
+          runtimeLevel.contamination.max,
+          runtimeLevel.contamination.current + cfg.ratePerSec * dt
+        );
+      }
+
+      return {
+        exposed,
+        gameOver: runtimeLevel.contamination.current >= runtimeLevel.contamination.max
+      };
+    }
+  }
+
+  /* -------------------------------------------------------------------------
+   * 13. Game Engine & HUD Coordinator
    * ---------------------------------------------------------------------- */
   class GameEngine {
     constructor() {
@@ -2804,6 +3088,7 @@
       this.pinLockSystem = new PinLockSystem(this.audio);
       this.solenoidSystem = new SolenoidSystem(this.audio, this.pinLockSystem);
       this.unstableTileSystem = new UnstableTileSystem(this.audio);
+      this.sporeSystem = new SporeSystem(this.audio);
       this.renderer = new ConservatoryRenderer(
         this.canvas,
         this.stageWrapper,
@@ -3099,10 +3384,14 @@
       const bp = runtimeLevel.blueprint;
       this.hudLevel.textContent = `${bp.wingCode} · ${bp.name}`;
 
-      const contam = runtimeLevel.contamination.current;
+      const contam = Math.round(runtimeLevel.contamination.current);
       this.hudContaminationValue.textContent = `${contam}%`;
       this.hudContaminationFill.style.width = `${contam}%`;
       this.hudContaminationWrap.setAttribute("aria-valuenow", String(contam));
+      this.hudContaminationWrap.classList.toggle(
+        "is-danger",
+        Boolean(runtimeLevel.contamination.inDanger || contam >= 75)
+      );
 
       const activatedCount = runtimeLevel.objectives.pinLocksActivated;
       const totalLocks = runtimeLevel.objectives.totalPinLocks;
@@ -3163,13 +3452,35 @@
       if (state === GAME_CONFIG.STATES.PLAYING) {
         const runtimeLevel = this.stateManager.getRuntimeLevel();
         const prevStatus = runtimeLevel.player.status;
+        const prevContamRounded = Math.round(runtimeLevel.contamination.current);
+        const prevDanger = runtimeLevel.contamination.inDanger;
+
         this.unstableTileSystem.update(runtimeLevel, dt, this.elapsed);
         this.playerController.update(runtimeLevel, this.input, dt);
         this.pinLockSystem.update(runtimeLevel, dt);
+        const sporeResult = this.sporeSystem.update(runtimeLevel, dt);
         const reachedExit = this.solenoidSystem.update(runtimeLevel, dt);
-        if (runtimeLevel.player.status !== prevStatus) {
-          this.hudPlayerStatus.textContent = runtimeLevel.player.status;
+
+        if (sporeResult.exposed) {
+          runtimeLevel.player.status = "Exposed · Contaminated!";
         }
+
+        if (
+          runtimeLevel.player.status !== prevStatus ||
+          Math.round(runtimeLevel.contamination.current) !== prevContamRounded ||
+          runtimeLevel.contamination.inDanger !== prevDanger
+        ) {
+          this._syncHUD(runtimeLevel);
+        }
+
+        if (sporeResult.gameOver) {
+          this.audio.playCue("alarm");
+          this.stateManager.changeState(GAME_CONFIG.STATES.GAME_OVER, {
+            reason: `Spore-drift contamination reached 100% in ${runtimeLevel.blueprint.wingCode}.`
+          });
+          return;
+        }
+
         if (reachedExit) {
           this.audio.playCue("chime");
           this.stateManager.changeState(GAME_CONFIG.STATES.LEVEL_COMPLETE, {
@@ -3204,6 +3515,7 @@
       pinLockSystem: engine.pinLockSystem,
       solenoidSystem: engine.solenoidSystem,
       unstableTileSystem: engine.unstableTileSystem,
+      sporeSystem: engine.sporeSystem,
       config: GAME_CONFIG
     };
     engine.init();
