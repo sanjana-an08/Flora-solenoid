@@ -115,10 +115,15 @@
         interact: 659.25,
         aligned: 783.99,
         misaligned: 174.61,
-        tumbler: 698.46
+        tumbler: 698.46,
+        crack: 311.13,
+        crumble: 130.81
       };
 
-      osc.type = type === "solenoid" || type === "misaligned" ? "triangle" : "sine";
+      osc.type =
+        type === "solenoid" || type === "misaligned" || type === "crumble"
+          ? "triangle"
+          : "sine";
       osc.frequency.setValueAtTime(freqMap[type] || 523.25, now);
       gain.gain.setValueAtTime(0.06, now);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
@@ -242,7 +247,8 @@
         y: spec.y,
         w: spec.w,
         h: spec.h || defaultHeights[kind] || 24,
-        solid: spec.solid !== false
+        solid: spec.solid !== false,
+        unstable: Boolean(spec.unstable)
       };
     }
 
@@ -393,12 +399,13 @@
         spawn: { x: 140, y: 540 },
         exitGate: { x: 1125, y: 470 },
         platformLayout: {
-          landingStart: { x: 56, y: 600, w: 360, h: 38, material: "planter" },
+          landingStart: { x: 56, y: 600, w: 340, h: 38, material: "planter" },
           segments: [
-            { kind: "elevated", x: 470, y: 550, w: 230, h: 24, material: "glass" },
-            { kind: "stable", x: 750, y: 500, w: 205, h: 24, material: "metal" }
+            { kind: "stable", x: 440, y: 550, w: 225, h: 24, material: "metal" },
+            { kind: "elevated", x: 715, y: 525, w: 120, h: 22, material: "glass", unstable: true },
+            { kind: "stable", x: 875, y: 500, w: 110, h: 24, material: "metal" }
           ],
-          landingExit: { x: 990, y: 550, w: 234, h: 38, material: "planter" }
+          landingExit: { x: 1015, y: 550, w: 215, h: 38, material: "planter" }
         },
         vines: [
           { x: 190, y: 38, length: 215, phase: 0.2, blossoms: 3, planter: true },
@@ -406,15 +413,15 @@
           { x: 980, y: 40, length: 190, phase: 2.3, blossoms: 2, planter: true }
         ],
         solenoids: [
-          { x: 555, y: 514, currentDir: "up", targetDir: "right", targetLockId: "LOCK-01", energized: false, label: "SOL-A1" }
+          { x: 530, y: 514, currentDir: "up", targetDir: "right", targetLockId: "LOCK-01", energized: false, label: "SOL-A1" }
         ],
         pinLocks: [{ x: 1055, y: 488, pins: 1, activated: false, label: "LOCK-01" }],
-        gauges: [{ x: 84, y: 495 }, { x: 845, y: 462 }],
+        gauges: [{ x: 84, y: 495 }, { x: 920, y: 462 }],
         floraProps: [
           { x: 102, y: 565, kind: "fern", hue: "#52b788" },
           { x: 245, y: 565, kind: "bloom", hue: "#e9c46a" },
           { x: 355, y: 565, kind: "pressed", hue: "#f4a261" },
-          { x: 810, y: 465, kind: "bloom", hue: "#e76f51" },
+          { x: 895, y: 465, kind: "bloom", hue: "#e76f51" },
           { x: 1170, y: 515, kind: "fern", hue: "#74c69d" }
         ]
       },
@@ -434,12 +441,14 @@
         spawn: { x: 125, y: 560 },
         exitGate: { x: 1135, y: 290 },
         platformLayout: {
-          landingStart: { x: 56, y: 620, w: 290, h: 38, material: "planter" },
+          landingStart: { x: 56, y: 620, w: 210, h: 38, material: "planter" },
           segments: [
-            { kind: "elevated", x: 380, y: 530, w: 210, h: 24, material: "glass" },
-            { kind: "stable", x: 640, y: 440, w: 210, h: 24, material: "metal" }
+            { kind: "elevated", x: 290, y: 575, w: 90, h: 22, material: "glass", unstable: true },
+            { kind: "stable", x: 405, y: 530, w: 195, h: 24, material: "metal" },
+            { kind: "stable", x: 640, y: 440, w: 170, h: 24, material: "metal" },
+            { kind: "elevated", x: 825, y: 405, w: 85, h: 22, material: "glass", unstable: true }
           ],
-          landingExit: { x: 900, y: 370, w: 318, h: 28, material: "glass" }
+          landingExit: { x: 925, y: 370, w: 293, h: 28, material: "glass" }
         },
         vines: [
           { x: 160, y: 34, length: 240, phase: 0.7, blossoms: 3, planter: true },
@@ -475,12 +484,14 @@
         spawn: { x: 130, y: 540 },
         exitGate: { x: 1125, y: 520 },
         platformLayout: {
-          landingStart: { x: 56, y: 600, w: 300, h: 38, material: "metal" },
+          landingStart: { x: 56, y: 600, w: 255, h: 38, material: "metal" },
           segments: [
-            { kind: "elevated", x: 410, y: 485, w: 195, h: 24, material: "glass" },
-            { kind: "elevated", x: 650, y: 390, w: 220, h: 24, material: "glass" }
+            { kind: "elevated", x: 325, y: 545, w: 85, h: 22, material: "glass", unstable: true },
+            { kind: "elevated", x: 420, y: 485, w: 185, h: 24, material: "glass" },
+            { kind: "elevated", x: 650, y: 390, w: 205, h: 24, material: "glass" },
+            { kind: "elevated", x: 840, y: 495, w: 85, h: 22, material: "glass", unstable: true }
           ],
-          landingExit: { x: 920, y: 600, w: 304, h: 38, material: "planter" }
+          landingExit: { x: 930, y: 600, w: 294, h: 38, material: "planter" }
         },
         vines: [
           { x: 310, y: 28, length: 200, phase: 0.5, blossoms: 3, planter: false },
@@ -519,14 +530,16 @@
         spawn: { x: 140, y: 560 },
         exitGate: { x: 1110, y: 230 },
         platformLayout: {
-          landingStart: { x: 66, y: 620, w: 260, h: 36, material: "planter" },
+          landingStart: { x: 66, y: 620, w: 215, h: 36, material: "planter" },
           segments: [
-            { kind: "stable", x: 360, y: 540, w: 185, h: 22, material: "metal" },
-            { kind: "elevated", x: 600, y: 450, w: 200, h: 22, material: "glass" },
+            { kind: "elevated", x: 290, y: 580, w: 75, h: 22, material: "glass", unstable: true },
+            { kind: "stable", x: 375, y: 540, w: 170, h: 22, material: "metal" },
+            { kind: "elevated", x: 600, y: 450, w: 180, h: 22, material: "glass", unstable: true },
             { kind: "elevated", x: 340, y: 340, w: 190, h: 22, material: "glass" },
-            { kind: "stable", x: 640, y: 270, w: 220, h: 22, material: "metal" }
+            { kind: "stable", x: 640, y: 270, w: 210, h: 22, material: "metal" },
+            { kind: "elevated", x: 865, y: 290, w: 70, h: 22, material: "glass", unstable: true }
           ],
-          landingExit: { x: 940, y: 310, w: 274, h: 30, material: "planter" }
+          landingExit: { x: 945, y: 310, w: 269, h: 30, material: "planter" }
         },
         vines: [
           { x: 250, y: 30, length: 225, phase: 1.0, blossoms: 4, planter: true },
@@ -561,13 +574,16 @@
         spawn: { x: 130, y: 350 },
         exitGate: { x: 1125, y: 350 },
         platformLayout: {
-          landingStart: { x: 56, y: 410, w: 224, h: 28, material: "metal" },
+          landingStart: { x: 56, y: 410, w: 200, h: 28, material: "metal" },
           segments: [
-            { kind: "elevated", x: 340, y: 500, w: 185, h: 22, material: "glass" },
-            { kind: "stable", x: 570, y: 560, w: 175, h: 24, material: "planter" },
-            { kind: "elevated", x: 790, y: 490, w: 185, h: 22, material: "glass" }
+            { kind: "elevated", x: 268, y: 455, w: 72, h: 22, material: "glass", unstable: true },
+            { kind: "elevated", x: 350, y: 500, w: 165, h: 22, material: "glass" },
+            { kind: "elevated", x: 522, y: 530, w: 60, h: 22, material: "glass", unstable: true },
+            { kind: "stable", x: 590, y: 560, w: 165, h: 24, material: "planter" },
+            { kind: "elevated", x: 790, y: 490, w: 160, h: 22, material: "glass" },
+            { kind: "elevated", x: 958, y: 460, w: 62, h: 22, material: "glass", unstable: true }
           ],
-          landingExit: { x: 1010, y: 430, w: 214, h: 28, material: "metal" }
+          landingExit: { x: 1025, y: 430, w: 199, h: 28, material: "metal" }
         },
         vines: [
           { x: 290, y: 22, length: 300, phase: 0.3, blossoms: 4, planter: true },
@@ -606,13 +622,17 @@
         spawn: { x: 120, y: 560 },
         exitGate: { x: 1135, y: 550 },
         platformLayout: {
-          landingStart: { x: 56, y: 620, w: 244, h: 38, material: "metal" },
+          landingStart: { x: 56, y: 620, w: 215, h: 38, material: "metal" },
           segments: [
-            { kind: "stable", x: 350, y: 570, w: 200, h: 24, material: "metal" },
-            { kind: "elevated", x: 600, y: 490, w: 190, h: 24, material: "glass" },
-            { kind: "stable", x: 820, y: 570, w: 180, h: 24, material: "metal" }
+            { kind: "elevated", x: 282, y: 595, w: 72, h: 22, material: "glass", unstable: true },
+            { kind: "stable", x: 365, y: 570, w: 185, h: 24, material: "metal" },
+            { kind: "elevated", x: 555, y: 530, w: 58, h: 22, material: "glass", unstable: true },
+            { kind: "elevated", x: 618, y: 490, w: 165, h: 24, material: "glass" },
+            { kind: "elevated", x: 785, y: 530, w: 52, h: 22, material: "glass", unstable: true },
+            { kind: "stable", x: 840, y: 570, w: 135, h: 24, material: "metal" },
+            { kind: "elevated", x: 980, y: 600, w: 52, h: 22, material: "glass", unstable: true }
           ],
-          landingExit: { x: 1030, y: 630, w: 194, h: 38, material: "planter" }
+          landingExit: { x: 1038, y: 630, w: 186, h: 38, material: "planter" }
         },
         vines: [
           { x: 220, y: 24, length: 240, phase: 1.1, blossoms: 3, planter: true },
@@ -651,14 +671,16 @@
         spawn: { x: 140, y: 560 },
         exitGate: { x: 640, y: 185 },
         platformLayout: {
-          landingStart: { x: 76, y: 620, w: 260, h: 36, material: "planter" },
+          landingStart: { x: 76, y: 620, w: 210, h: 36, material: "planter" },
           segments: [
-            { kind: "elevated", x: 360, y: 520, w: 185, h: 22, material: "glass" },
-            { kind: "elevated", x: 735, y: 520, w: 185, h: 22, material: "glass" },
-            { kind: "landing", x: 944, y: 620, w: 260, h: 36, material: "planter" },
+            { kind: "elevated", x: 295, y: 570, w: 68, h: 22, material: "glass", unstable: true },
+            { kind: "elevated", x: 370, y: 520, w: 175, h: 22, material: "glass" },
+            { kind: "elevated", x: 735, y: 520, w: 175, h: 22, material: "glass" },
+            { kind: "elevated", x: 918, y: 570, w: 68, h: 22, material: "glass", unstable: true },
+            { kind: "landing", x: 994, y: 620, w: 210, h: 36, material: "planter" },
             { kind: "stable", x: 490, y: 390, w: 300, h: 22, material: "metal" },
-            { kind: "elevated", x: 330, y: 315, w: 145, h: 22, material: "glass" },
-            { kind: "elevated", x: 805, y: 315, w: 145, h: 22, material: "glass" }
+            { kind: "elevated", x: 330, y: 315, w: 145, h: 22, material: "glass", unstable: true },
+            { kind: "elevated", x: 805, y: 315, w: 145, h: 22, material: "glass", unstable: true }
           ],
           landingExit: { x: 530, y: 265, w: 220, h: 26, material: "glass" }
         },
@@ -697,11 +719,16 @@
         spawn: { x: 120, y: 560 },
         exitGate: { x: 1135, y: 210 },
         platformLayout: {
-          landingStart: { x: 56, y: 620, w: 230, h: 38, material: "metal" },
+          landingStart: { x: 56, y: 620, w: 190, h: 38, material: "metal" },
           segments: [
-            { kind: "elevated", x: 325, y: 540, w: 175, h: 22, material: "glass" },
-            { kind: "stable", x: 540, y: 460, w: 190, h: 22, material: "metal" },
-            { kind: "elevated", x: 770, y: 380, w: 190, h: 22, material: "glass" }
+            { kind: "elevated", x: 256, y: 580, w: 64, h: 22, material: "glass", unstable: true },
+            { kind: "elevated", x: 330, y: 540, w: 145, h: 22, material: "glass" },
+            { kind: "elevated", x: 482, y: 500, w: 62, h: 22, material: "glass", unstable: true },
+            { kind: "stable", x: 550, y: 460, w: 160, h: 22, material: "metal" },
+            { kind: "elevated", x: 716, y: 420, w: 58, h: 22, material: "glass", unstable: true },
+            { kind: "elevated", x: 780, y: 380, w: 145, h: 22, material: "glass" },
+            { kind: "elevated", x: 932, y: 335, w: 60, h: 22, material: "glass", unstable: true },
+            { kind: "elevated", x: 640, y: 325, w: 72, h: 22, material: "glass", unstable: true }
           ],
           landingExit: { x: 1000, y: 290, w: 224, h: 30, material: "planter" }
         },
@@ -712,16 +739,16 @@
           { x: 960, y: 24, length: 180, phase: 3.4, blossoms: 3, planter: false }
         ],
         solenoids: [
-          { x: 390, y: 504, currentDir: "up", targetDir: "right", targetLockId: "LOCK-08A", energized: false, label: "SOL-H1" },
-          { x: 615, y: 424, currentDir: "down", targetDir: "right", targetLockId: "LOCK-08B", energized: false, label: "SOL-H2" },
+          { x: 350, y: 504, currentDir: "up", targetDir: "right", targetLockId: "LOCK-08A", energized: false, label: "SOL-H1" },
+          { x: 575, y: 424, currentDir: "down", targetDir: "right", targetLockId: "LOCK-08B", energized: false, label: "SOL-H2" },
           { x: 840, y: 344, currentDir: "left", targetDir: "up", targetLockId: "LOCK-08C", energized: false, label: "SOL-H3" }
         ],
         pinLocks: [
-          { x: 465, y: 478, pins: 3, activated: false, label: "LOCK-08A" },
-          { x: 690, y: 398, pins: 4, activated: false, label: "LOCK-08B" },
+          { x: 430, y: 478, pins: 3, activated: false, label: "LOCK-08A" },
+          { x: 655, y: 398, pins: 4, activated: false, label: "LOCK-08B" },
           { x: 1065, y: 228, pins: 5, activated: false, label: "LOCK-08C" }
         ],
-        gauges: [{ x: 240, y: 582 }, { x: 575, y: 422 }],
+        gauges: [{ x: 205, y: 582 }, { x: 560, y: 422 }],
         floraProps: [
           { x: 175, y: 585, kind: "pressed", hue: "#ef476f" },
           { x: 580, y: 425, kind: "bloom", hue: "#e9c46a" },
@@ -1110,37 +1137,127 @@
         if (p.material === "glass") {
           const tileState = unstableByIndex.get(idx);
           if (tileState && tileState.status === "collapsed") {
-            ctx.strokeStyle = "rgba(183, 228, 199, 0.25)";
-            ctx.setLineDash([6, 6]);
-            ctx.strokeRect(p.x, p.y, p.w, p.h);
-            ctx.setLineDash([]);
+            // Tile has crumbled & disappeared; draw falling glass shards only
+            for (const shard of tileState.crumbleParticles || []) {
+              if (shard.life <= 0) continue;
+              ctx.save();
+              ctx.globalAlpha = Math.max(0, shard.life / 0.9);
+              ctx.translate(shard.x, shard.y);
+              ctx.rotate(shard.rot);
+              ctx.fillStyle = "#f4a261";
+              ctx.fillRect(-shard.size * 0.5, -shard.size * 0.5, shard.size, shard.size * 0.7);
+              ctx.restore();
+            }
             return;
           }
 
+          const isCracking = tileState && tileState.status === "cracking";
+          const shakeX = isCracking ? tileState.shakeOffsetX : 0;
+          const shakeY = isCracking ? tileState.shakeOffsetY : 0;
+          const drawX = p.x + shakeX;
+          const drawY = p.y + shakeY;
+          const progress = isCracking
+            ? Math.min(1, 1 - tileState.countdown / tileState.maxCountdown)
+            : 0;
+
           ctx.fillStyle = "rgba(4, 12, 9, 0.35)";
-          ctx.fillRect(p.x + 4, p.y + p.h, p.w - 8, 5);
+          ctx.fillRect(drawX + 4, drawY + p.h, p.w - 8, 5);
 
-          ctx.fillStyle = glassTint;
-          ctx.fillRect(p.x, p.y, p.w, p.h);
-          ctx.strokeStyle = tileState && tileState.status === "cracking" ? "#f4a261" : "#b7e4c7";
-          ctx.lineWidth = 2;
-          ctx.strokeRect(p.x, p.y, p.w, p.h);
+          // Change appearance during countdown (amber -> coral stressed glass)
+          if (isCracking) {
+            const redMix = Math.round(162 - progress * 51);
+            ctx.fillStyle = `rgba(238, ${redMix}, 84, ${0.32 + progress * 0.28})`;
+          } else if (p.unstable) {
+            ctx.fillStyle = "rgba(233, 196, 106, 0.16)";
+          } else {
+            ctx.fillStyle = glassTint;
+          }
+          ctx.fillRect(drawX, drawY, p.w, p.h);
 
-          // Crisp top footing rim for clear elevated visibility
-          ctx.fillStyle = "rgba(216, 243, 220, 0.85)";
-          ctx.fillRect(p.x + 8, p.y, p.w - 16, 2.5);
+          ctx.strokeStyle = isCracking
+            ? progress > 0.55
+              ? "#e76f51"
+              : "#f4a261"
+            : p.unstable
+              ? "#e9c46a"
+              : "#b7e4c7";
+          ctx.lineWidth = isCracking ? 2.4 : 2;
+          ctx.strokeRect(drawX, drawY, p.w, p.h);
 
-          // Brass end-caps & specular sheen
-          ctx.fillStyle = "#cfa255";
-          ctx.fillRect(p.x - 2, p.y - 1, 10, p.h + 2);
-          ctx.fillRect(p.x + p.w - 8, p.y - 1, 10, p.h + 2);
+          // Crisp top footing rim
+          ctx.fillStyle = isCracking
+            ? "rgba(255, 190, 140, 0.92)"
+            : p.unstable
+              ? "rgba(244, 219, 147, 0.85)"
+              : "rgba(216, 243, 220, 0.85)";
+          ctx.fillRect(drawX + 8, drawY, p.w - 16, 2.5);
 
-          ctx.strokeStyle = "rgba(255, 255, 255, 0.28)";
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.moveTo(p.x + 20, p.y + 5);
-          ctx.lineTo(p.x + 44, p.y + p.h - 4);
-          ctx.stroke();
+          // Brass end-caps
+          ctx.fillStyle = isCracking ? "#e76f51" : "#cfa255";
+          ctx.fillRect(drawX - 2, drawY - 1, 10, p.h + 2);
+          ctx.fillRect(drawX + p.w - 8, drawY - 1, 10, p.h + 2);
+
+          // Subtle hairline cue on intact unstable tiles; growing branching cracks during countdown
+          if (p.unstable && !isCracking) {
+            ctx.strokeStyle = "rgba(233, 196, 106, 0.45)";
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(drawX + p.w * 0.35, drawY + 2);
+            ctx.lineTo(drawX + p.w * 0.42, drawY + p.h * 0.55);
+            ctx.lineTo(drawX + p.w * 0.38, drawY + p.h - 2);
+            ctx.stroke();
+          } else if (isCracking) {
+            ctx.strokeStyle = "#fff3b0";
+            ctx.lineWidth = 1.6 + progress * 0.8;
+            const cx = drawX + p.w * 0.5;
+            ctx.beginPath();
+            // Primary fracture
+            ctx.moveTo(cx - 10, drawY + 2);
+            ctx.lineTo(cx - 2, drawY + p.h * 0.52);
+            ctx.lineTo(cx - 8, drawY + p.h - 2);
+            // Secondary branches appear as countdown progresses
+            if (progress > 0.25) {
+              ctx.moveTo(cx - 2, drawY + p.h * 0.52);
+              ctx.lineTo(cx + 14, drawY + p.h * 0.35);
+              ctx.lineTo(cx + 22, drawY + p.h - 2);
+            }
+            if (progress > 0.6) {
+              ctx.moveTo(drawX + 18, drawY + 2);
+              ctx.lineTo(drawX + 26, drawY + p.h * 0.65);
+              ctx.lineTo(drawX + 20, drawY + p.h - 2);
+              ctx.moveTo(drawX + p.w - 22, drawY + 2);
+              ctx.lineTo(drawX + p.w - 28, drawY + p.h * 0.6);
+            }
+            ctx.stroke();
+
+            // Visual warning indicator & exact countdown above shaking tile
+            const warnW = 74;
+            const warnX = drawX + p.w * 0.5 - warnW * 0.5;
+            const warnY = drawY - 26;
+            ctx.fillStyle = "rgba(58, 22, 18, 0.94)";
+            ctx.strokeStyle = progress > 0.6 ? "#e76f51" : "#f4a261";
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.roundRect(warnX, warnY, warnW, 20, 4);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = "#ffd6cc";
+            ctx.font = "700 9.5px ui-monospace, SFMono-Regular, Consolas, monospace";
+            ctx.textAlign = "center";
+            ctx.fillText(`⚠ ${tileState.countdown.toFixed(1)}s`, drawX + p.w * 0.5, warnY + 12);
+
+            // Mini depletion bar inside warning tag
+            ctx.fillStyle = progress > 0.6 ? "#e76f51" : "#f4a261";
+            ctx.fillRect(warnX + 4, warnY + 15, (warnW - 8) * (1 - progress), 2.5);
+          } else {
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.28)";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(drawX + 20, drawY + 5);
+            ctx.lineTo(drawX + 44, drawY + p.h - 4);
+            ctx.stroke();
+          }
         } else if (p.material === "metal") {
           ctx.fillStyle = "rgba(4, 12, 9, 0.42)";
           ctx.fillRect(p.x + 4, p.y + p.h, p.w - 8, 6);
@@ -2030,7 +2147,7 @@
 
       const freshUnstableTiles = blueprint.platforms
         .map((platform, platformIndex) => ({ platform, platformIndex }))
-        .filter(({ platform }) => platform.material === "glass")
+        .filter(({ platform }) => platform.unstable)
         .map(({ platform, platformIndex }, idx) => ({
           id: `TILE-${blueprint.id}-${idx + 1}`,
           platformIndex,
@@ -2040,7 +2157,11 @@
           h: platform.h,
           integrity: 100,
           status: "intact",
-          timer: 0
+          countdown: 2.0,
+          maxCountdown: 2.0,
+          shakeOffsetX: 0,
+          shakeOffsetY: 0,
+          crumbleParticles: []
         }));
 
       this.runtimeLevel = {
@@ -2551,7 +2672,88 @@
   }
 
   /* -------------------------------------------------------------------------
-   * 11. Game Engine & HUD Coordinator
+   * 11. Unstable Floor Tile System (Exact 2s Countdown, Shake & Crumble)
+   * ---------------------------------------------------------------------- */
+  class UnstableTileSystem {
+    constructor(audioManager) {
+      this.audio = audioManager;
+      this.countdownSeconds = 2.0;
+    }
+
+    _isPlayerStandingOn(player, tile) {
+      if (!player.grounded) return false;
+      const feetY = player.y + player.h;
+      const horizontalOverlap =
+        player.x + player.w > tile.x + 2 && player.x < tile.x + tile.w - 2;
+      return horizontalOverlap && Math.abs(feetY - tile.y) <= 2;
+    }
+
+    _spawnCrumbleShards(tile) {
+      const shards = [];
+      const count = 12;
+      for (let i = 0; i < count; i += 1) {
+        const frac = (i + 0.5) / count;
+        shards.push({
+          x: tile.x + tile.w * frac,
+          y: tile.y + tile.h * 0.5,
+          vx: ((i % 2 === 0 ? 1 : -1) * (25 + (i % 4) * 18)),
+          vy: -40 - (i % 3) * 35,
+          size: 5 + (i % 4) * 2,
+          rot: i * 0.7,
+          vrot: (i % 2 === 0 ? 1 : -1) * 5.5,
+          life: 0.9
+        });
+      }
+      tile.crumbleParticles = shards;
+    }
+
+    update(runtimeLevel, dt, elapsed) {
+      const player = runtimeLevel.player;
+
+      for (const tile of runtimeLevel.unstableTiles || []) {
+        if (tile.status === "intact") {
+          if (this._isPlayerStandingOn(player, tile)) {
+            tile.status = "cracking";
+            tile.countdown = this.countdownSeconds;
+            tile.maxCountdown = this.countdownSeconds;
+            this.audio.playCue("crack");
+          }
+        } else if (tile.status === "cracking") {
+          tile.countdown = Math.max(0, tile.countdown - dt);
+          const progress = 1 - tile.countdown / tile.maxCountdown;
+          tile.shakeOffsetX = Math.sin(elapsed * 58) * (1.4 + progress * 4.2);
+          tile.shakeOffsetY = Math.cos(elapsed * 44) * (0.6 + progress * 1.8);
+
+          if (tile.countdown <= 0) {
+            const wasStanding = this._isPlayerStandingOn(player, tile);
+            tile.status = "collapsed";
+            tile.countdown = 0;
+            tile.shakeOffsetX = 0;
+            tile.shakeOffsetY = 0;
+            this._spawnCrumbleShards(tile);
+            this.audio.playCue("crumble");
+
+            // Immediate collision state update when tile disappears
+            if (wasStanding) {
+              player.grounded = false;
+            }
+          }
+        } else if (tile.status === "collapsed") {
+          for (const shard of tile.crumbleParticles) {
+            if (shard.life <= 0) continue;
+            shard.vy += 900 * dt;
+            shard.x += shard.vx * dt;
+            shard.y += shard.vy * dt;
+            shard.rot += shard.vrot * dt;
+            shard.life = Math.max(0, shard.life - dt);
+          }
+        }
+      }
+    }
+  }
+
+  /* -------------------------------------------------------------------------
+   * 12. Game Engine & HUD Coordinator
    * ---------------------------------------------------------------------- */
   class GameEngine {
     constructor() {
@@ -2601,6 +2803,7 @@
       this.playerController = new PlayerController(this.audio, this.platformSystem);
       this.pinLockSystem = new PinLockSystem(this.audio);
       this.solenoidSystem = new SolenoidSystem(this.audio, this.pinLockSystem);
+      this.unstableTileSystem = new UnstableTileSystem(this.audio);
       this.renderer = new ConservatoryRenderer(
         this.canvas,
         this.stageWrapper,
@@ -2860,7 +3063,7 @@
         this.readyWingObjectives.textContent =
           `${runtimeLevel.objectives.totalPinLocks} pin-lock(s), ` +
           `${runtimeLevel.solenoids.length} solenoid(s), and ` +
-          `${runtimeLevel.unstableTiles.length} glass tile(s) initialized fresh.`;
+          `${runtimeLevel.unstableTiles.length} unstable tile(s) initialized fresh.`;
       } else if (currentState === GAME_CONFIG.STATES.LEVEL_COMPLETE) {
         this.completeTitle.textContent = `${bp.wingCode} Complete`;
         this.completeSummary.textContent =
@@ -2960,6 +3163,7 @@
       if (state === GAME_CONFIG.STATES.PLAYING) {
         const runtimeLevel = this.stateManager.getRuntimeLevel();
         const prevStatus = runtimeLevel.player.status;
+        this.unstableTileSystem.update(runtimeLevel, dt, this.elapsed);
         this.playerController.update(runtimeLevel, this.input, dt);
         this.pinLockSystem.update(runtimeLevel, dt);
         const reachedExit = this.solenoidSystem.update(runtimeLevel, dt);
@@ -2999,6 +3203,7 @@
       playerController: engine.playerController,
       pinLockSystem: engine.pinLockSystem,
       solenoidSystem: engine.solenoidSystem,
+      unstableTileSystem: engine.unstableTileSystem,
       config: GAME_CONFIG
     };
     engine.init();
