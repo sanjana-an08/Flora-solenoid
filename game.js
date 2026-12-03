@@ -112,10 +112,13 @@
         select: 440.0,
         solenoid: 220.0,
         jump: 493.88,
-        interact: 659.25
+        interact: 659.25,
+        aligned: 783.99,
+        misaligned: 174.61,
+        tumbler: 698.46
       };
 
-      osc.type = type === "solenoid" ? "triangle" : "sine";
+      osc.type = type === "solenoid" || type === "misaligned" ? "triangle" : "sine";
       osc.frequency.setValueAtTime(freqMap[type] || 523.25, now);
       gain.gain.setValueAtTime(0.06, now);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
@@ -402,7 +405,9 @@
           { x: 640, y: 24, length: 260, phase: 1.4, blossoms: 4, planter: false },
           { x: 980, y: 40, length: 190, phase: 2.3, blossoms: 2, planter: true }
         ],
-        solenoids: [{ x: 555, y: 514, orientation: "up", energized: true, label: "SOL-A1" }],
+        solenoids: [
+          { x: 555, y: 514, currentDir: "up", targetDir: "right", targetLockId: "LOCK-01", energized: false, label: "SOL-A1" }
+        ],
         pinLocks: [{ x: 1055, y: 488, pins: 1, activated: false, label: "LOCK-01" }],
         gauges: [{ x: 84, y: 495 }, { x: 845, y: 462 }],
         floraProps: [
@@ -442,8 +447,8 @@
           { x: 830, y: 32, length: 220, phase: 2.8, blossoms: 3, planter: true }
         ],
         solenoids: [
-          { x: 465, y: 494, orientation: "up", energized: true, label: "SOL-B1" },
-          { x: 725, y: 404, orientation: "up", energized: false, label: "SOL-B2" }
+          { x: 465, y: 494, currentDir: "left", targetDir: "right", targetLockId: "LOCK-02", energized: false, label: "SOL-B1" },
+          { x: 725, y: 404, currentDir: "down", targetDir: "right", targetLockId: "LOCK-02", energized: false, label: "SOL-B2" }
         ],
         pinLocks: [{ x: 1030, y: 308, pins: 2, activated: false, label: "LOCK-02" }],
         gauges: [{ x: 685, y: 402 }],
@@ -482,7 +487,10 @@
           { x: 760, y: 24, length: 240, phase: 1.5, blossoms: 5, planter: true },
           { x: 1090, y: 32, length: 190, phase: 3.1, blossoms: 2, planter: false }
         ],
-        solenoids: [{ x: 735, y: 354, orientation: "right", energized: true, label: "SOL-C1" }],
+        solenoids: [
+          { x: 735, y: 354, currentDir: "up", targetDir: "left", targetLockId: "LOCK-03A", energized: false, label: "SOL-C1" },
+          { x: 945, y: 564, currentDir: "left", targetDir: "right", targetLockId: "LOCK-03B", energized: false, label: "SOL-C2" }
+        ],
         pinLocks: [
           { x: 495, y: 423, pins: 2, activated: false, label: "LOCK-03A" },
           { x: 1015, y: 538, pins: 3, activated: false, label: "LOCK-03B" }
@@ -526,8 +534,8 @@
           { x: 890, y: 28, length: 245, phase: 0.4, blossoms: 4, planter: true }
         ],
         solenoids: [
-          { x: 430, y: 504, orientation: "up", energized: true, label: "SOL-D1" },
-          { x: 710, y: 234, orientation: "right", energized: false, label: "SOL-D2" }
+          { x: 430, y: 504, currentDir: "down", targetDir: "up", targetLockId: "LOCK-04", energized: false, label: "SOL-D1" },
+          { x: 710, y: 234, currentDir: "up", targetDir: "right", targetLockId: "LOCK-04", energized: false, label: "SOL-D2" }
         ],
         pinLocks: [{ x: 1020, y: 248, pins: 3, activated: false, label: "LOCK-04" }],
         gauges: [{ x: 392, y: 502 }, { x: 668, y: 232 }],
@@ -568,8 +576,8 @@
           { x: 960, y: 24, length: 260, phase: 0.9, blossoms: 3, planter: false }
         ],
         solenoids: [
-          { x: 405, y: 464, orientation: "up", energized: false, label: "SOL-E1" },
-          { x: 860, y: 454, orientation: "up", energized: true, label: "SOL-E2" }
+          { x: 405, y: 464, currentDir: "up", targetDir: "right", targetLockId: "LOCK-05A", energized: false, label: "SOL-E1" },
+          { x: 860, y: 454, currentDir: "left", targetDir: "right", targetLockId: "LOCK-05B", energized: false, label: "SOL-E2" }
         ],
         pinLocks: [
           { x: 635, y: 498, pins: 2, activated: false, label: "LOCK-05A" },
@@ -612,9 +620,9 @@
           { x: 960, y: 24, length: 230, phase: 0.6, blossoms: 3, planter: true }
         ],
         solenoids: [
-          { x: 420, y: 534, orientation: "right", energized: true, label: "SOL-F1" },
-          { x: 675, y: 454, orientation: "up", energized: false, label: "SOL-F2" },
-          { x: 890, y: 534, orientation: "left", energized: true, label: "SOL-F3" }
+          { x: 420, y: 534, currentDir: "left", targetDir: "right", targetLockId: "LOCK-06A", energized: false, label: "SOL-F1" },
+          { x: 675, y: 454, currentDir: "up", targetDir: "left", targetLockId: "LOCK-06A", energized: false, label: "SOL-F2" },
+          { x: 890, y: 534, currentDir: "up", targetDir: "right", targetLockId: "LOCK-06B", energized: false, label: "SOL-F3" }
         ],
         pinLocks: [
           { x: 510, y: 508, pins: 3, activated: false, label: "LOCK-06A" },
@@ -660,9 +668,9 @@
           { x: 1020, y: 34, length: 210, phase: 2.7, blossoms: 3, planter: true }
         ],
         solenoids: [
-          { x: 430, y: 484, orientation: "up", energized: true, label: "SOL-G1" },
-          { x: 805, y: 484, orientation: "up", energized: true, label: "SOL-G2" },
-          { x: 616, y: 354, orientation: "up", energized: false, label: "SOL-G3" }
+          { x: 430, y: 484, currentDir: "down", targetDir: "up", targetLockId: "LOCK-07", energized: false, label: "SOL-G1" },
+          { x: 805, y: 484, currentDir: "right", targetDir: "up", targetLockId: "LOCK-07", energized: false, label: "SOL-G2" },
+          { x: 616, y: 354, currentDir: "left", targetDir: "up", targetLockId: "LOCK-07", energized: false, label: "SOL-G3" }
         ],
         pinLocks: [{ x: 565, y: 203, pins: 4, activated: false, label: "LOCK-07" }],
         gauges: [{ x: 550, y: 352 }],
@@ -704,9 +712,9 @@
           { x: 960, y: 24, length: 180, phase: 3.4, blossoms: 3, planter: false }
         ],
         solenoids: [
-          { x: 390, y: 504, orientation: "up", energized: true, label: "SOL-H1" },
-          { x: 615, y: 424, orientation: "right", energized: false, label: "SOL-H2" },
-          { x: 840, y: 344, orientation: "up", energized: true, label: "SOL-H3" }
+          { x: 390, y: 504, currentDir: "up", targetDir: "right", targetLockId: "LOCK-08A", energized: false, label: "SOL-H1" },
+          { x: 615, y: 424, currentDir: "down", targetDir: "right", targetLockId: "LOCK-08B", energized: false, label: "SOL-H2" },
+          { x: 840, y: 344, currentDir: "left", targetDir: "up", targetLockId: "LOCK-08C", energized: false, label: "SOL-H3" }
         ],
         pinLocks: [
           { x: 465, y: 478, pins: 3, activated: false, label: "LOCK-08A" },
@@ -843,7 +851,7 @@
       }
     }
 
-    render(runtimeLevel, elapsed, appState) {
+    render(runtimeLevel, elapsed, appState, nearestSolenoid = null) {
       const level = runtimeLevel.blueprint;
       const ctx = this.ctx;
       const W = GAME_CONFIG.LOGICAL_WIDTH;
@@ -856,13 +864,14 @@
       this._drawGlassWallsAndDome(ctx, level, W, H);
       this._drawSunbeams(ctx, level, W, H, elapsed);
       this._drawConduitPipes(ctx, level.platforms, runtimeLevel.solenoids);
+      this._drawSolenoidConnections(ctx, runtimeLevel.solenoids, runtimeLevel.pinLocks, elapsed);
       this._drawVines(ctx, level.vines, level.palette.vineColor, elapsed);
       this._drawPlatforms(ctx, level.platforms, level.palette.glassTint, runtimeLevel.unstableTiles);
       this._drawMechanicalGauges(ctx, level.gauges || [], elapsed);
       this._drawFloraProps(ctx, level.floraProps, elapsed);
-      this._drawSolenoids(ctx, runtimeLevel.solenoids, elapsed);
+      this._drawSolenoids(ctx, runtimeLevel.solenoids, elapsed, nearestSolenoid, appState);
       this._drawPinLocks(ctx, runtimeLevel.pinLocks, elapsed);
-      this._drawExitArch(ctx, level.exitGate, elapsed);
+      this._drawExitArch(ctx, level.exitGate, elapsed, runtimeLevel.objectives.exitUnlocked);
       this._drawSpawnSpecimenMarker(ctx, runtimeLevel.player, elapsed, appState);
       this._drawPollenMotes(ctx);
       this._drawConservatoryPerimeterFrame(ctx, W, H);
@@ -1247,16 +1256,68 @@
       ctx.restore();
     }
 
-    _drawSolenoids(ctx, solenoids, elapsed) {
-      const sprite = this.assets.get("solenoid");
+    _drawSolenoidConnections(ctx, solenoids, pinLocks, elapsed) {
+      const lockById = new Map(pinLocks.map((lock) => [lock.id, lock]));
       ctx.save();
       for (const sol of solenoids) {
-        const pulse = sol.energized ? 0.55 + Math.sin(elapsed * 5) * 0.35 : 0.15;
+        const lock = lockById.get(sol.targetLockId);
+        if (!lock) continue;
 
-        if (sol.energized) {
-          ctx.fillStyle = `rgba(231, 111, 81, ${pulse * 0.34})`;
+        const sx = sol.x + 24;
+        const sy = sol.y + 15;
+        const lx = lock.x + 23;
+        const ly = lock.y + 30;
+        const midX = (sx + lx) * 0.5;
+        const midY = Math.max(sy, ly) + 32;
+
+        ctx.strokeStyle = sol.activated
+          ? "rgba(82, 183, 136, 0.72)"
+          : sol.aligned
+            ? "rgba(233, 196, 106, 0.55)"
+            : "rgba(201, 111, 59, 0.35)";
+        ctx.lineWidth = sol.activated ? 3 : 2;
+        ctx.setLineDash(sol.activated ? [] : [6, 6]);
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.quadraticCurveTo(midX, midY, lx, ly);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        if (sol.activated) {
+          const t = (elapsed * 0.85) % 1;
+          const inv = 1 - t;
+          const px = inv * inv * sx + 2 * inv * t * midX + t * t * lx;
+          const py = inv * inv * sy + 2 * inv * t * midY + t * t * ly;
+          ctx.fillStyle = "#d8f3dc";
           ctx.beginPath();
-          ctx.arc(sol.x + 24, sol.y + 16, 38, 0, Math.PI * 2);
+          ctx.arc(px, py, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+
+    _drawSolenoids(ctx, solenoids, elapsed, nearestSolenoid = null, appState = null) {
+      const sprite = this.assets.get("solenoid");
+      const dirAngles = { up: -Math.PI / 2, right: 0, down: Math.PI / 2, left: Math.PI };
+      const dirArrows = { up: "↑", right: "→", down: "↓", left: "←" };
+
+      ctx.save();
+      for (const sol of solenoids) {
+        const cx = sol.x + 24;
+        const cy = sol.y + 15;
+        const isNearby =
+          nearestSolenoid &&
+          nearestSolenoid.id === sol.id &&
+          appState === GAME_CONFIG.STATES.PLAYING;
+
+        if (sol.activated || sol.aligned) {
+          const pulse = 0.45 + Math.sin(elapsed * 4.5) * 0.25;
+          ctx.fillStyle = sol.activated
+            ? `rgba(82, 183, 136, ${pulse * 0.34})`
+            : `rgba(233, 196, 106, ${pulse * 0.26})`;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 40, 0, Math.PI * 2);
           ctx.fill();
         }
 
@@ -1270,13 +1331,104 @@
           ctx.strokeRect(sol.x, sol.y, 48, 30);
         }
 
-        // Solenoid machine tag
-        ctx.fillStyle = "rgba(10, 24, 19, 0.85)";
-        ctx.fillRect(sol.x - 2, sol.y - 16, 52, 13);
-        ctx.fillStyle = sol.energized ? "#f4a261" : "#9eb9ab";
+        // Directional Alignment Dial mounted above the solenoid coil
+        const dialX = cx;
+        const dialY = sol.y - 18;
+        const dialR = 13;
+
+        ctx.fillStyle = "#0e211b";
+        ctx.strokeStyle = sol.activated
+          ? "#52b788"
+          : sol.aligned
+            ? "#95d5b2"
+            : "#e9c46a";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(dialX, dialY, dialR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Target alignment chevron indicator on outer dial rim
+        const targetAngle = dirAngles[sol.targetDir] ?? 0;
+        const tx = dialX + Math.cos(targetAngle) * (dialR + 4);
+        const ty = dialY + Math.sin(targetAngle) * (dialR + 4);
+        ctx.fillStyle = sol.aligned ? "#52b788" : "#ffd166";
+        ctx.beginPath();
+        ctx.arc(tx, ty, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Current coil direction pointer needle
+        const curAngle = dirAngles[sol.currentDir] ?? -Math.PI / 2;
+        ctx.strokeStyle = sol.activated
+          ? "#95d5b2"
+          : sol.aligned
+            ? "#52b788"
+            : "#e76f51";
+        ctx.lineWidth = 2.6;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(dialX, dialY);
+        ctx.lineTo(
+          dialX + Math.cos(curAngle) * (dialR - 3),
+          dialY + Math.sin(curAngle) * (dialR - 3)
+        );
+        ctx.stroke();
+
+        // Solenoid label tag below coil
+        ctx.fillStyle = "rgba(10, 24, 19, 0.88)";
+        ctx.fillRect(sol.x - 2, sol.y + 30, 52, 13);
+        ctx.fillStyle = sol.activated ? "#95d5b2" : sol.aligned ? "#e9c46a" : "#9eb9ab";
         ctx.font = "600 9px ui-monospace, SFMono-Regular, Consolas, monospace";
         ctx.textAlign = "center";
-        ctx.fillText(sol.label || "SOL", sol.x + 24, sol.y - 7);
+        ctx.fillText(sol.id || sol.label || "SOL", cx, sol.y + 39);
+
+        // Feedback banner (aligned / misaligned / activated)
+        if (sol.feedback && sol.feedback.timer > 0) {
+          const palette = {
+            aligned: { bg: "rgba(16, 48, 36, 0.95)", border: "#52b788", text: "#d8f3dc" },
+            misaligned: { bg: "rgba(56, 26, 20, 0.95)", border: "#e76f51", text: "#ffd6cc" },
+            activated: { bg: "rgba(18, 52, 34, 0.96)", border: "#e9c46a", text: "#fff3b0" }
+          }[sol.feedback.type] || { bg: "rgba(10, 24, 19, 0.92)", border: "#e9c46a", text: "#edf7f1" };
+
+          ctx.font = "700 10.5px ui-monospace, SFMono-Regular, Consolas, monospace";
+          const textW = Math.max(120, ctx.measureText(sol.feedback.text).width + 18);
+          const bx = cx - textW * 0.5;
+          const by = dialY - 40;
+
+          ctx.fillStyle = palette.bg;
+          ctx.strokeStyle = palette.border;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.roundRect(bx, by, textW, 20, 5);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = palette.text;
+          ctx.textAlign = "center";
+          ctx.fillText(sol.feedback.text, cx, by + 13.5);
+        } else if (isNearby && !sol.activated) {
+          // Interaction prompt when player approaches a solenoid
+          const promptText = sol.aligned
+            ? `[E] / Click · Activate ${sol.id}`
+            : `[E] / Click · Align (${dirArrows[sol.currentDir]} → ${dirArrows[sol.targetDir]})`;
+
+          ctx.font = "600 10.5px ui-monospace, SFMono-Regular, Consolas, monospace";
+          const pw = Math.max(148, ctx.measureText(promptText).width + 18);
+          const px = cx - pw * 0.5;
+          const py = dialY - 40;
+
+          ctx.fillStyle = "rgba(11, 27, 22, 0.94)";
+          ctx.strokeStyle = sol.aligned ? "#52b788" : "#e9c46a";
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.roundRect(px, py, pw, 20, 5);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = sol.aligned ? "#b7e4c7" : "#f3d27d";
+          ctx.textAlign = "center";
+          ctx.fillText(promptText, cx, py + 13.5);
+        }
       }
       ctx.restore();
     }
@@ -1322,10 +1474,12 @@
       ctx.restore();
     }
 
-    _drawExitArch(ctx, exitGate, elapsed) {
+    _drawExitArch(ctx, exitGate, elapsed, exitUnlocked = false) {
       ctx.save();
-      const glow = 0.25 + Math.sin(elapsed * 2.2) * 0.1;
-      ctx.fillStyle = `rgba(183, 228, 199, ${glow})`;
+      const glow = (exitUnlocked ? 0.42 : 0.16) + Math.sin(elapsed * 2.4) * 0.08;
+      ctx.fillStyle = exitUnlocked
+        ? `rgba(82, 183, 136, ${glow})`
+        : `rgba(183, 228, 199, ${glow})`;
       ctx.beginPath();
       ctx.arc(exitGate.x, exitGate.y + 30, 42, Math.PI, 0);
       ctx.lineTo(exitGate.x + 42, exitGate.y + 80);
@@ -1333,14 +1487,14 @@
       ctx.closePath();
       ctx.fill();
 
-      ctx.strokeStyle = "#e9c46a";
+      ctx.strokeStyle = exitUnlocked ? "#74c69d" : "#e9c46a";
       ctx.lineWidth = 3;
       ctx.stroke();
 
-      ctx.fillStyle = "#d8f3dc";
+      ctx.fillStyle = exitUnlocked ? "#b7e4c7" : "#f3d27d";
       ctx.font = "600 11px Georgia, serif";
       ctx.textAlign = "center";
-      ctx.fillText("EXIT GATE", exitGate.x, exitGate.y - 18);
+      ctx.fillText(exitUnlocked ? "EXIT OPEN" : "EXIT LOCKED", exitGate.x, exitGate.y - 18);
       ctx.restore();
     }
 
@@ -1600,14 +1754,24 @@
       const blueprint = this.levelRegistry.getById(levelId);
       this.activeLevelId = blueprint.id;
 
-      const freshSolenoids = blueprint.solenoids.map((sol, index) => ({
-        ...sol,
-        id: sol.label || `SOL-${blueprint.id}-${index + 1}`,
-        energized: Boolean(sol.energized),
-        initialEnergized: Boolean(sol.energized),
-        plungerOffset: 0,
-        cooldown: 0
-      }));
+      const freshSolenoids = blueprint.solenoids.map((sol, index) => {
+        const currentDir = sol.currentDir || "up";
+        const targetDir = sol.targetDir || "right";
+        return {
+          ...sol,
+          id: sol.label || `SOL-${blueprint.id}-${index + 1}`,
+          currentDir,
+          targetDir,
+          targetLockId: sol.targetLockId || null,
+          aligned: currentDir === targetDir,
+          activated: false,
+          energized: false,
+          initialEnergized: false,
+          plungerOffset: 0,
+          cooldown: 0,
+          feedback: null
+        };
+      });
 
       const freshPinLocks = blueprint.pinLocks.map((lock, index) => ({
         ...lock,
@@ -1824,7 +1988,170 @@
   }
 
   /* -------------------------------------------------------------------------
-   * 9. Game Engine & HUD Coordinator
+   * 9. Pressed-Flora Solenoid & Pin-Lock Alignment System
+   * ---------------------------------------------------------------------- */
+  class SolenoidSystem {
+    constructor(audioManager) {
+      this.audio = audioManager;
+      this.directions = ["up", "right", "down", "left"];
+      this.dirArrows = Object.freeze({ up: "↑", right: "→", down: "↓", left: "←" });
+      this.interactRange = 98;
+    }
+
+    getNearestSolenoid(runtimeLevel, maxRange = this.interactRange) {
+      const player = runtimeLevel.player;
+      const px = player.x + player.w * 0.5;
+      const py = player.y + player.h * 0.5;
+      let best = null;
+      let bestDist = maxRange;
+
+      for (const sol of runtimeLevel.solenoids) {
+        const dist = Math.hypot(sol.x + 24 - px, sol.y + 15 - py);
+        if (dist <= bestDist) {
+          bestDist = dist;
+          best = sol;
+        }
+      }
+      return best;
+    }
+
+    findSolenoidAtPoint(runtimeLevel, worldX, worldY) {
+      for (const sol of runtimeLevel.solenoids) {
+        // Covers coil body, directional dial, and floating prompt box
+        if (
+          worldX >= sol.x - 42 &&
+          worldX <= sol.x + 90 &&
+          worldY >= sol.y - 68 &&
+          worldY <= sol.y + 46
+        ) {
+          return sol;
+        }
+      }
+      return null;
+    }
+
+    interact(runtimeLevel, explicitSolenoid = null) {
+      const player = runtimeLevel.player;
+      const px = player.x + player.w * 0.5;
+      const py = player.y + player.h * 0.5;
+
+      const sol = explicitSolenoid || this.getNearestSolenoid(runtimeLevel);
+      if (!sol) {
+        return { handled: false, reason: "none_in_range" };
+      }
+
+      const dist = Math.hypot(sol.x + 24 - px, sol.y + 15 - py);
+      if (dist > this.interactRange + 24) {
+        sol.feedback = {
+          type: "misaligned",
+          text: "Move closer to align",
+          timer: 1.3
+        };
+        this.audio.playCue("misaligned");
+        return { handled: false, reason: "out_of_range", target: sol };
+      }
+
+      player.interactPulse = 0.45;
+
+      if (sol.activated) {
+        sol.feedback = {
+          type: "activated",
+          text: `${sol.id} Active ✓`,
+          timer: 1.2
+        };
+        this.audio.playCue("interact");
+        return { handled: true, outcome: "already_active", target: sol };
+      }
+
+      // Rotate solenoid coil if not yet aligned with targetDir
+      if (sol.currentDir !== sol.targetDir) {
+        const idx = this.directions.indexOf(sol.currentDir);
+        sol.currentDir = this.directions[(idx + 1) % this.directions.length];
+        sol.aligned = sol.currentDir === sol.targetDir;
+
+        if (sol.aligned) {
+          sol.feedback = {
+            type: "aligned",
+            text: `ALIGNED ${this.dirArrows[sol.targetDir]} · Press E / Click to Activate`,
+            timer: 2.2
+          };
+          this.audio.playCue("aligned");
+          return { handled: true, outcome: "aligned", target: sol };
+        }
+
+        sol.feedback = {
+          type: "misaligned",
+          text: `Misaligned (${this.dirArrows[sol.currentDir]}) · Aim ${this.dirArrows[sol.targetDir]}`,
+          timer: 1.4
+        };
+        this.audio.playCue("misaligned");
+        return { handled: true, outcome: "misaligned", target: sol };
+      }
+
+      // Already aligned -> Activate solenoid and energize connected pin-lock
+      sol.activated = true;
+      sol.energized = true;
+      sol.aligned = true;
+      sol.plungerOffset = 1;
+      sol.feedback = {
+        type: "activated",
+        text: `${sol.id} ACTIVATED!`,
+        timer: 2.4
+      };
+      this.audio.playCue("solenoid");
+
+      const unlockedCount = this._syncConnectedPinLocks(runtimeLevel);
+      if (unlockedCount > 0) {
+        this.audio.playCue("tumbler");
+      }
+
+      return { handled: true, outcome: "activated", target: sol, unlockedCount };
+    }
+
+    _syncConnectedPinLocks(runtimeLevel) {
+      let newlyUnlocked = 0;
+
+      for (const lock of runtimeLevel.pinLocks) {
+        const linked = runtimeLevel.solenoids.filter((sol) => sol.targetLockId === lock.id);
+        const allActive = linked.length > 0 && linked.every((sol) => sol.activated);
+        if (allActive && !lock.activated) {
+          lock.activated = true;
+          newlyUnlocked += 1;
+        }
+      }
+
+      const activeTotal = runtimeLevel.pinLocks.filter((l) => l.activated).length;
+      runtimeLevel.objectives.pinLocksActivated = activeTotal;
+      runtimeLevel.objectives.exitUnlocked =
+        activeTotal >= runtimeLevel.objectives.totalPinLocks;
+
+      return newlyUnlocked;
+    }
+
+    update(runtimeLevel, dt) {
+      for (const sol of runtimeLevel.solenoids) {
+        if (sol.feedback && sol.feedback.timer > 0) {
+          sol.feedback.timer = Math.max(0, sol.feedback.timer - dt);
+          if (sol.feedback.timer === 0) {
+            sol.feedback = null;
+          }
+        }
+      }
+
+      if (!runtimeLevel.objectives.exitUnlocked) {
+        return false;
+      }
+
+      const player = runtimeLevel.player;
+      const gate = runtimeLevel.blueprint.exitGate;
+      const px = player.x + player.w * 0.5;
+      const py = player.y + player.h * 0.5;
+      return Math.abs(px - gate.x) <= 40 && py >= gate.y && py <= gate.y + 88;
+    }
+  }
+
+  /* -------------------------------------------------------------------------
+   * 10. Game Engine & HUD Coordinator
    * ---------------------------------------------------------------------- */
   class GameEngine {
     constructor() {
@@ -1872,6 +2199,7 @@
       this.levels = new LevelRegistry(this.platformSystem);
       this.stateManager = new GameStateManager(this.levels);
       this.playerController = new PlayerController(this.audio, this.platformSystem);
+      this.solenoidSystem = new SolenoidSystem(this.audio);
       this.renderer = new ConservatoryRenderer(
         this.canvas,
         this.stageWrapper,
@@ -2004,6 +2332,35 @@
         this.btnAudio.textContent = muted ? "Audio: Off" : "Audio: On";
         this.btnAudio.setAttribute("aria-pressed", String(!muted));
       });
+
+      this.canvas.addEventListener("click", (event) => {
+        if (this.stateManager.getState() !== GAME_CONFIG.STATES.PLAYING) return;
+        const rect = this.canvas.getBoundingClientRect();
+        const worldX = ((event.clientX - rect.left) / rect.width) * GAME_CONFIG.LOGICAL_WIDTH;
+        const worldY = ((event.clientY - rect.top) / rect.height) * GAME_CONFIG.LOGICAL_HEIGHT;
+        const runtimeLevel = this.stateManager.getRuntimeLevel();
+        const clickedSolenoid = this.solenoidSystem.findSolenoidAtPoint(runtimeLevel, worldX, worldY);
+        if (clickedSolenoid) {
+          this.solenoidSystem.interact(runtimeLevel, clickedSolenoid);
+          this._syncHUD(runtimeLevel);
+        }
+      });
+
+      this.canvas.addEventListener("mousemove", (event) => {
+        if (this.stateManager.getState() !== GAME_CONFIG.STATES.PLAYING) {
+          this.canvas.style.cursor = "default";
+          return;
+        }
+        const rect = this.canvas.getBoundingClientRect();
+        const worldX = ((event.clientX - rect.left) / rect.width) * GAME_CONFIG.LOGICAL_WIDTH;
+        const worldY = ((event.clientY - rect.top) / rect.height) * GAME_CONFIG.LOGICAL_HEIGHT;
+        const hovered = this.solenoidSystem.findSolenoidAtPoint(
+          this.stateManager.getRuntimeLevel(),
+          worldX,
+          worldY
+        );
+        this.canvas.style.cursor = hovered ? "pointer" : "default";
+      });
     }
 
     _buildWingSelectorCards() {
@@ -2051,7 +2408,12 @@
         }
       } else if (action === "INTERACT") {
         if (current === GAME_CONFIG.STATES.PLAYING) {
-          this.playerController.interact(this.stateManager.getRuntimeLevel());
+          const runtimeLevel = this.stateManager.getRuntimeLevel();
+          const result = this.solenoidSystem.interact(runtimeLevel);
+          if (!result.handled && result.reason === "none_in_range") {
+            this.playerController.interact(runtimeLevel);
+          }
+          this._syncHUD(runtimeLevel);
         }
       } else if (action === "TOGGLE_MENU") {
         if (current === GAME_CONFIG.STATES.READY || current === GAME_CONFIG.STATES.PAUSED) {
@@ -2171,11 +2533,13 @@
           this.accumulator -= GAME_CONFIG.FIXED_DT;
         }
 
-        this.renderer.render(
-          this.stateManager.getRuntimeLevel(),
-          this.elapsed,
-          this.stateManager.getState()
-        );
+        const runtimeLevel = this.stateManager.getRuntimeLevel();
+        const state = this.stateManager.getState();
+        const nearestSolenoid =
+          state === GAME_CONFIG.STATES.PLAYING
+            ? this.solenoidSystem.getNearestSolenoid(runtimeLevel)
+            : null;
+        this.renderer.render(runtimeLevel, this.elapsed, state, nearestSolenoid);
 
         this._updateFps(rawDt);
         this.rafId = global.requestAnimationFrame(tick);
@@ -2196,8 +2560,15 @@
         const runtimeLevel = this.stateManager.getRuntimeLevel();
         const prevStatus = runtimeLevel.player.status;
         this.playerController.update(runtimeLevel, this.input, dt);
+        const reachedExit = this.solenoidSystem.update(runtimeLevel, dt);
         if (runtimeLevel.player.status !== prevStatus) {
           this.hudPlayerStatus.textContent = runtimeLevel.player.status;
+        }
+        if (reachedExit) {
+          this.audio.playCue("chime");
+          this.stateManager.changeState(GAME_CONFIG.STATES.LEVEL_COMPLETE, {
+            summary: `${runtimeLevel.blueprint.floraSpecies} preserved · All ${runtimeLevel.objectives.totalPinLocks} pin-lock(s) energized.`
+          });
         }
       }
     }
@@ -2224,6 +2595,7 @@
       stateManager: engine.stateManager,
       platformSystem: engine.platformSystem,
       playerController: engine.playerController,
+      solenoidSystem: engine.solenoidSystem,
       config: GAME_CONFIG
     };
     engine.init();
