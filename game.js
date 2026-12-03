@@ -19,10 +19,14 @@
     MAX_FRAME_DT: 0.1,
     TOTAL_LEVELS: 8,
     STATES: Object.freeze({
-      BOOTING: "BOOTING",
-      TITLE: "TITLE",
-      LEVEL_SELECT: "LEVEL_SELECT",
-      WING_PREVIEW: "WING_PREVIEW"
+      LOADING: "LOADING",
+      MAIN_MENU: "MAIN_MENU",
+      LEVEL_SELECTION: "LEVEL_SELECTION",
+      READY: "READY",
+      PLAYING: "PLAYING",
+      PAUSED: "PAUSED",
+      LEVEL_COMPLETE: "LEVEL_COMPLETE",
+      GAME_OVER: "GAME_OVER"
     })
   });
 
@@ -142,6 +146,8 @@
 
       if (event.code === "Enter") {
         this.onAction("START_OR_CONFIRM");
+      } else if (event.code === "KeyP") {
+        this.onAction("TOGGLE_PAUSE");
       } else if (event.code === "Escape" || event.code === "KeyM") {
         this.onAction("TOGGLE_WINGS_OR_TITLE");
       } else if (event.code === "KeyR") {
@@ -603,7 +609,8 @@
       }
     }
 
-    render(level, elapsed, appState) {
+    render(runtimeLevel, elapsed, appState) {
+      const level = runtimeLevel.blueprint;
       const ctx = this.ctx;
       const W = GAME_CONFIG.LOGICAL_WIDTH;
       const H = GAME_CONFIG.LOGICAL_HEIGHT;
@@ -614,15 +621,15 @@
       this._drawBackgroundBotanicalNave(ctx, level, W, H);
       this._drawGlassWallsAndDome(ctx, level, W, H);
       this._drawSunbeams(ctx, level, W, H, elapsed);
-      this._drawConduitPipes(ctx, level.platforms, level.solenoids);
+      this._drawConduitPipes(ctx, level.platforms, runtimeLevel.solenoids);
       this._drawVines(ctx, level.vines, level.palette.vineColor, elapsed);
-      this._drawPlatforms(ctx, level.platforms, level.palette.glassTint);
+      this._drawPlatforms(ctx, level.platforms, level.palette.glassTint, runtimeLevel.unstableTiles);
       this._drawMechanicalGauges(ctx, level.gauges || [], elapsed);
       this._drawFloraProps(ctx, level.floraProps, elapsed);
-      this._drawSolenoids(ctx, level.solenoids, elapsed);
-      this._drawPinLocks(ctx, level.pinLocks, elapsed);
+      this._drawSolenoids(ctx, runtimeLevel.solenoids, elapsed);
+      this._drawPinLocks(ctx, runtimeLevel.pinLocks, elapsed);
       this._drawExitArch(ctx, level.exitGate, elapsed);
-      this._drawSpawnSpecimenMarker(ctx, level.spawn, elapsed, appState);
+      this._drawSpawnSpecimenMarker(ctx, runtimeLevel.player, elapsed, appState);
       this._drawPollenMotes(ctx);
       this._drawConservatoryPerimeterFrame(ctx, W, H);
     }
@@ -847,13 +854,23 @@
       ctx.restore();
     }
 
-    _drawPlatforms(ctx, platforms, glassTint) {
+    _drawPlatforms(ctx, platforms, glassTint, unstableTiles = []) {
       ctx.save();
-      for (const p of platforms) {
+      const unstableByIndex = new Map(unstableTiles.map((tile) => [tile.platformIndex, tile]));
+      platforms.forEach((p, idx) => {
         if (p.material === "glass") {
+          const tileState = unstableByIndex.get(idx);
+          if (tileState && tileState.status === "collapsed") {
+            ctx.strokeStyle = "rgba(183, 228, 199, 0.25)";
+            ctx.setLineDash([6, 6]);
+            ctx.strokeRect(p.x, p.y, p.w, p.h);
+            ctx.setLineDash([]);
+            return;
+          }
+
           ctx.fillStyle = glassTint;
           ctx.fillRect(p.x, p.y, p.w, p.h);
-          ctx.strokeStyle = "#b7e4c7";
+          ctx.strokeStyle = tileState && tileState.status === "cracking" ? "#f4a261" : "#b7e4c7";
           ctx.lineWidth = 2;
           ctx.strokeRect(p.x, p.y, p.w, p.h);
 
@@ -899,7 +916,7 @@
           ctx.lineWidth = 2;
           ctx.strokeRect(p.x, p.y, p.w, p.h);
         }
-      }
+      });
       ctx.restore();
     }
 
@@ -1094,7 +1111,7 @@
       ctx.arc(cx, cy + 16, 6, 0, Math.PI * 2);
       ctx.fill();
 
-      if (appState === GAME_CONFIG.STATES.WING_PREVIEW) {
+      if (appState === GAME_CONFIG.STATES.READY || appState === GAME_CONFIG.STATES.PLAYING) {
         ctx.fillStyle = "rgba(237, 247, 241, 0.9)";
         ctx.font = "600 10px ui-monospace, SFMono-Regular, Consolas, monospace";
         ctx.textAlign = "center";
@@ -1124,7 +1141,155 @@
   }
 
   /* -------------------------------------------------------------------------
-   * 7. Game Engine & HUD Coordinator
+   * 7. Centralized Game State Manager
+   * ---------------------------------------------------------------------- */
+  class GameStateManager {
+    constructor(levelRegistry) {
+      this.levelRegistry = levelRegistry;
+      this.validStates = new Set(Object.values(GAME_CONFIG.STATES));
+      this.currentState = GAME_CONFIG.STATES.LOADING;
+      this.previousState = null;
+      this.activeLevelId = 1;
+      this.statePayload = {};
+      this.subscribers = new Set();
+      this.runtimeLevel = this.resetLevelState(1);
+    }
+
+    subscribe(listener) {
+      this.subscribers.add(listener);
+      return () => this.subscribers.delete(listener);
+    }
+
+    getState() {
+      return this.currentState;
+    }
+
+    getRuntimeLevel() {
+      return this.runtimeLevel;
+    }
+
+    /**
+     * Separate function dedicated to changing the active game state.
+     */
+    changeState(nextState, payload = {}) {
+      if (!this.validStates.has(nextState)) {
+        throw new Error(`Invalid game state: ${String(nextState)}`);
+      }
+      const prevState = this.currentState;
+      this.previousState = prevState;
+      this.currentState = nextState;
+      this.statePayload = { ...payload };
+
+      if (this.runtimeLevel && this.runtimeLevel.player) {
+        const statusByState = {
+          [GAME_CONFIG.STATES.READY]: "Nominal · Ready",
+          [GAME_CONFIG.STATES.PLAYING]: "Nominal · Active",
+          [GAME_CONFIG.STATES.PAUSED]: "Suspended · Paused",
+          [GAME_CONFIG.STATES.LEVEL_COMPLETE]: "Specimen Secured",
+          [GAME_CONFIG.STATES.GAME_OVER]: "Contaminated · Offline"
+        };
+        if (statusByState[nextState]) {
+          this.runtimeLevel.player.status = statusByState[nextState];
+        }
+      }
+
+      this._notify(prevState, nextState);
+      return this.currentState;
+    }
+
+    /**
+     * Separate function dedicated to resetting game & level state cleanly.
+     */
+    resetState(targetState = GAME_CONFIG.STATES.MAIN_MENU, levelId = null) {
+      const targetLevelId = levelId !== null ? levelId : this.activeLevelId;
+      this.resetLevelState(targetLevelId);
+      this.statePayload = {};
+      return this.changeState(targetState);
+    }
+
+    /**
+     * Builds a fresh, isolated runtime snapshot for any of the 8 levels.
+     */
+    resetLevelState(levelId = this.activeLevelId) {
+      const blueprint = this.levelRegistry.getById(levelId);
+      this.activeLevelId = blueprint.id;
+
+      const freshSolenoids = blueprint.solenoids.map((sol, index) => ({
+        ...sol,
+        id: sol.label || `SOL-${blueprint.id}-${index + 1}`,
+        energized: Boolean(sol.energized),
+        initialEnergized: Boolean(sol.energized),
+        plungerOffset: 0,
+        cooldown: 0
+      }));
+
+      const freshPinLocks = blueprint.pinLocks.map((lock, index) => ({
+        ...lock,
+        id: lock.label || `LOCK-${blueprint.id}-${index + 1}`,
+        activated: false
+      }));
+
+      const freshUnstableTiles = blueprint.platforms
+        .map((platform, platformIndex) => ({ platform, platformIndex }))
+        .filter(({ platform }) => platform.material === "glass")
+        .map(({ platform, platformIndex }, idx) => ({
+          id: `TILE-${blueprint.id}-${idx + 1}`,
+          platformIndex,
+          x: platform.x,
+          y: platform.y,
+          w: platform.w,
+          h: platform.h,
+          integrity: 100,
+          status: "intact",
+          timer: 0
+        }));
+
+      this.runtimeLevel = {
+        id: blueprint.id,
+        blueprint,
+        player: {
+          x: blueprint.spawn.x,
+          y: blueprint.spawn.y,
+          vx: 0,
+          vy: 0,
+          grounded: false,
+          status: "Nominal · Ready"
+        },
+        objectives: {
+          pinLocksActivated: 0,
+          totalPinLocks: freshPinLocks.length,
+          exitUnlocked: freshPinLocks.length === 0,
+          floraSpecimen: blueprint.floraSpecies,
+          completed: false
+        },
+        solenoids: freshSolenoids,
+        pinLocks: freshPinLocks,
+        contamination: {
+          current: blueprint.initialContamination,
+          initial: blueprint.initialContamination,
+          max: 100
+        },
+        unstableTiles: freshUnstableTiles
+      };
+
+      return this.runtimeLevel;
+    }
+
+    _notify(previousState, currentState) {
+      const snapshot = {
+        previousState,
+        currentState,
+        payload: this.statePayload,
+        runtimeLevel: this.runtimeLevel
+      };
+      for (const listener of this.subscribers) {
+        listener(snapshot);
+      }
+    }
+  }
+
+  /* -------------------------------------------------------------------------
+   * 8. Game Engine & HUD Coordinator
    * ---------------------------------------------------------------------- */
   class GameEngine {
     constructor() {
@@ -1135,9 +1300,25 @@
       this.viewportReadout = document.getElementById("viewport-readout");
       this.fpsReadout = document.getElementById("fps-readout");
 
-      this.overlayTitle = document.getElementById("overlay-title");
-      this.overlayWings = document.getElementById("overlay-wings");
+      this.overlays = {
+        [GAME_CONFIG.STATES.LOADING]: document.getElementById("overlay-loading"),
+        [GAME_CONFIG.STATES.MAIN_MENU]: document.getElementById("overlay-title"),
+        [GAME_CONFIG.STATES.LEVEL_SELECTION]: document.getElementById("overlay-wings"),
+        [GAME_CONFIG.STATES.READY]: document.getElementById("overlay-ready"),
+        [GAME_CONFIG.STATES.PAUSED]: document.getElementById("overlay-paused"),
+        [GAME_CONFIG.STATES.LEVEL_COMPLETE]: document.getElementById("overlay-complete"),
+        [GAME_CONFIG.STATES.GAME_OVER]: document.getElementById("overlay-gameover")
+      };
+
       this.wingGrid = document.getElementById("wing-grid");
+      this.readyWingKicker = document.getElementById("ready-wing-kicker");
+      this.readyWingTitle = document.getElementById("ready-wing-title");
+      this.readyWingObjectives = document.getElementById("ready-wing-objectives");
+      this.completeTitle = document.getElementById("complete-title");
+      this.completeSummary = document.getElementById("complete-summary");
+      this.gameoverReason = document.getElementById("gameover-reason");
+      this.btnPause = document.getElementById("btn-pause");
+      this.btnNextWing = document.getElementById("btn-next-wing");
 
       // HUD elements
       this.hudLevel = document.getElementById("hud-level");
@@ -1153,6 +1334,7 @@
       this.assets = new AssetManager();
       this.audio = new AudioManager();
       this.levels = new LevelRegistry();
+      this.stateManager = new GameStateManager(this.levels);
       this.renderer = new ConservatoryRenderer(
         this.canvas,
         this.stageWrapper,
@@ -1161,10 +1343,6 @@
       );
       this.input = new InputManager(this._handleInputAction.bind(this));
 
-      this.state = GAME_CONFIG.STATES.BOOTING;
-      this.activeLevelId = 1;
-      this.playerStatus = "Nominal · Idle";
-      this.contamination = 12;
       this.elapsed = 0;
       this.accumulator = 0;
       this.lastTimestamp = 0;
@@ -1174,7 +1352,9 @@
     }
 
     async init() {
-      this._setStatus("Loading Conservatory Assets...");
+      this.stateManager.subscribe((event) => this._onStateChanged(event));
+      this.stateManager.changeState(GAME_CONFIG.STATES.LOADING);
+
       await this.assets.preloadAll();
 
       if (!this.levels.validateAll()) {
@@ -1187,9 +1367,8 @@
       this.input.attach();
       this._observeResize();
 
-      this._syncHUD(this.levels.getById(this.activeLevelId));
       this._handleResize();
-      this.setState(GAME_CONFIG.STATES.TITLE);
+      this.stateManager.resetState(GAME_CONFIG.STATES.MAIN_MENU, 1);
       this._startLoop();
     }
 
@@ -1214,19 +1393,73 @@
       });
 
       document.getElementById("btn-open-wing-select").addEventListener("click", () => {
-        this.setState(GAME_CONFIG.STATES.LEVEL_SELECT);
+        this.stateManager.changeState(GAME_CONFIG.STATES.LEVEL_SELECTION);
       });
 
       document.getElementById("btn-wings").addEventListener("click", () => {
-        if (this.state === GAME_CONFIG.STATES.LEVEL_SELECT) {
-          this.setState(GAME_CONFIG.STATES.WING_PREVIEW);
+        if (this.stateManager.getState() === GAME_CONFIG.STATES.LEVEL_SELECTION) {
+          this.stateManager.changeState(GAME_CONFIG.STATES.READY);
         } else {
-          this.setState(GAME_CONFIG.STATES.LEVEL_SELECT);
+          this.stateManager.changeState(GAME_CONFIG.STATES.LEVEL_SELECTION);
         }
       });
 
       document.getElementById("btn-close-wings").addEventListener("click", () => {
-        this.setState(GAME_CONFIG.STATES.WING_PREVIEW);
+        const fallback = this.stateManager.previousState === GAME_CONFIG.STATES.MAIN_MENU
+          ? GAME_CONFIG.STATES.MAIN_MENU
+          : GAME_CONFIG.STATES.READY;
+        this.stateManager.changeState(fallback);
+      });
+
+      document.getElementById("btn-start-playing").addEventListener("click", () => {
+        this.stateManager.changeState(GAME_CONFIG.STATES.PLAYING);
+      });
+
+      document.getElementById("btn-reset-ready").addEventListener("click", () => {
+        this.stateManager.resetState(GAME_CONFIG.STATES.READY);
+      });
+
+      this.btnPause.addEventListener("click", () => this.togglePause());
+
+      document.getElementById("btn-resume").addEventListener("click", () => {
+        this.stateManager.changeState(GAME_CONFIG.STATES.PLAYING);
+      });
+
+      document.getElementById("btn-restart-paused").addEventListener("click", () => {
+        this.stateManager.resetState(GAME_CONFIG.STATES.READY);
+      });
+
+      document.getElementById("btn-menu-paused").addEventListener("click", () => {
+        this.stateManager.resetState(GAME_CONFIG.STATES.MAIN_MENU, 1);
+      });
+
+      this.btnNextWing.addEventListener("click", () => {
+        const nextId = this.stateManager.activeLevelId + 1;
+        if (nextId <= GAME_CONFIG.TOTAL_LEVELS) {
+          this.loadWing(nextId);
+        } else {
+          this.stateManager.resetState(GAME_CONFIG.STATES.MAIN_MENU, 1);
+        }
+      });
+
+      document.getElementById("btn-replay-wing").addEventListener("click", () => {
+        this.stateManager.resetState(GAME_CONFIG.STATES.READY);
+      });
+
+      document.getElementById("btn-menu-complete").addEventListener("click", () => {
+        this.stateManager.resetState(GAME_CONFIG.STATES.MAIN_MENU, 1);
+      });
+
+      document.getElementById("btn-retry-wing").addEventListener("click", () => {
+        this.stateManager.resetState(GAME_CONFIG.STATES.READY);
+      });
+
+      document.getElementById("btn-wings-gameover").addEventListener("click", () => {
+        this.stateManager.changeState(GAME_CONFIG.STATES.LEVEL_SELECTION);
+      });
+
+      document.getElementById("btn-menu-gameover").addEventListener("click", () => {
+        this.stateManager.resetState(GAME_CONFIG.STATES.MAIN_MENU, 1);
       });
 
       this.btnAudio.addEventListener("click", () => {
@@ -1257,75 +1490,124 @@
     _highlightActiveWingCard() {
       const cards = this.wingGrid.querySelectorAll(".wing-card");
       cards.forEach((card) => {
-        card.classList.toggle("is-active", Number(card.dataset.levelId) === this.activeLevelId);
+        card.classList.toggle(
+          "is-active",
+          Number(card.dataset.levelId) === this.stateManager.activeLevelId
+        );
       });
     }
 
     _handleInputAction(action, payload) {
+      const current = this.stateManager.getState();
+
       if (action === "START_OR_CONFIRM") {
-        if (this.state === GAME_CONFIG.STATES.TITLE) {
-          this.loadWing(this.activeLevelId);
+        if (current === GAME_CONFIG.STATES.MAIN_MENU) {
+          this.loadWing(this.stateManager.activeLevelId);
+        } else if (current === GAME_CONFIG.STATES.READY) {
+          this.stateManager.changeState(GAME_CONFIG.STATES.PLAYING);
         }
+      } else if (action === "TOGGLE_PAUSE") {
+        this.togglePause();
       } else if (action === "TOGGLE_WINGS_OR_TITLE") {
-        if (this.state === GAME_CONFIG.STATES.LEVEL_SELECT) {
-          this.setState(GAME_CONFIG.STATES.WING_PREVIEW);
-        } else if (this.state === GAME_CONFIG.STATES.WING_PREVIEW) {
-          this.setState(GAME_CONFIG.STATES.TITLE);
+        if (current === GAME_CONFIG.STATES.PLAYING) {
+          this.stateManager.changeState(GAME_CONFIG.STATES.PAUSED);
+        } else if (current === GAME_CONFIG.STATES.PAUSED) {
+          this.stateManager.changeState(GAME_CONFIG.STATES.PLAYING);
+        } else if (current === GAME_CONFIG.STATES.LEVEL_SELECTION) {
+          this.stateManager.changeState(GAME_CONFIG.STATES.MAIN_MENU);
+        } else if (current === GAME_CONFIG.STATES.READY) {
+          this.stateManager.resetState(GAME_CONFIG.STATES.MAIN_MENU, 1);
         }
       } else if (action === "REINIT_WING") {
-        this.loadWing(this.activeLevelId);
+        this.loadWing(this.stateManager.activeLevelId);
       } else if (action === "SELECT_WING" && typeof payload === "number") {
         this.loadWing(payload);
       }
     }
 
-    loadWing(levelId) {
-      const level = this.levels.getById(levelId);
-      this.activeLevelId = level.id;
-      this.contamination = level.initialContamination;
-      this.playerStatus = "Nominal · Positioned";
-      this.audio.playCue("select");
-
-      this._syncHUD(level);
-      this._highlightActiveWingCard();
-      this.setState(GAME_CONFIG.STATES.WING_PREVIEW);
+    togglePause() {
+      const current = this.stateManager.getState();
+      if (current === GAME_CONFIG.STATES.PLAYING) {
+        this.stateManager.changeState(GAME_CONFIG.STATES.PAUSED);
+      } else if (current === GAME_CONFIG.STATES.PAUSED) {
+        this.stateManager.changeState(GAME_CONFIG.STATES.PLAYING);
+      }
     }
 
-    _syncHUD(level) {
-      this.hudLevel.textContent = `${level.wingCode} · ${level.name}`;
+    loadWing(levelId) {
+      this.audio.playCue("select");
+      this.stateManager.resetState(GAME_CONFIG.STATES.READY, levelId);
+    }
 
-      this.hudContaminationValue.textContent = `${this.contamination}%`;
-      this.hudContaminationFill.style.width = `${this.contamination}%`;
-      this.hudContaminationWrap.setAttribute("aria-valuenow", String(this.contamination));
+    _onStateChanged({ currentState, payload, runtimeLevel }) {
+      Object.entries(this.overlays).forEach(([stateKey, el]) => {
+        if (el) {
+          el.classList.toggle("is-hidden", stateKey !== currentState);
+        }
+      });
 
-      const activatedCount = level.pinLocks.filter((l) => l.activated).length;
-      const totalLocks = level.pinLocks.length;
+      const showPauseBtn =
+        currentState === GAME_CONFIG.STATES.PLAYING || currentState === GAME_CONFIG.STATES.PAUSED;
+      this.btnPause.classList.toggle("is-hidden", !showPauseBtn);
+      this.btnPause.textContent = currentState === GAME_CONFIG.STATES.PAUSED ? "Resume" : "Pause";
+
+      const bp = runtimeLevel.blueprint;
+      if (currentState === GAME_CONFIG.STATES.READY) {
+        this.readyWingKicker.textContent = `${bp.wingCode} · ${bp.floraSpecies}`;
+        this.readyWingTitle.textContent = bp.name;
+        this.readyWingObjectives.textContent =
+          `${runtimeLevel.objectives.totalPinLocks} pin-lock(s), ` +
+          `${runtimeLevel.solenoids.length} solenoid(s), and ` +
+          `${runtimeLevel.unstableTiles.length} glass tile(s) initialized fresh.`;
+      } else if (currentState === GAME_CONFIG.STATES.LEVEL_COMPLETE) {
+        this.completeTitle.textContent = `${bp.wingCode} Complete`;
+        this.completeSummary.textContent =
+          payload.summary || `${bp.floraSpecies} preserved with ${runtimeLevel.contamination.current}% contamination.`;
+        this.btnNextWing.textContent =
+          bp.id < GAME_CONFIG.TOTAL_LEVELS ? `Enter Wing 0${bp.id + 1}` : "Return to Main Menu";
+      } else if (currentState === GAME_CONFIG.STATES.GAME_OVER) {
+        this.gameoverReason.textContent =
+          payload.reason || `Contamination reached critical levels in ${bp.wingCode}.`;
+      }
+
+      this._syncHUD(runtimeLevel);
+      this._highlightActiveWingCard();
+
+      const statusLabels = {
+        [GAME_CONFIG.STATES.LOADING]: "Loading Conservatory Assets...",
+        [GAME_CONFIG.STATES.MAIN_MENU]: "Main Menu · 8 Wings Registered",
+        [GAME_CONFIG.STATES.LEVEL_SELECTION]: "Level Selection · Wings 1–8",
+        [GAME_CONFIG.STATES.READY]: `${bp.wingCode} Ready · Fresh State`,
+        [GAME_CONFIG.STATES.PLAYING]: `${bp.wingCode} Active · Playing`,
+        [GAME_CONFIG.STATES.PAUSED]: `${bp.wingCode} Paused`,
+        [GAME_CONFIG.STATES.LEVEL_COMPLETE]: `${bp.wingCode} Complete`,
+        [GAME_CONFIG.STATES.GAME_OVER]: `${bp.wingCode} Game Over`
+      };
+      this._setStatus(statusLabels[currentState] || "Ready");
+    }
+
+    _syncHUD(runtimeLevel) {
+      const bp = runtimeLevel.blueprint;
+      this.hudLevel.textContent = `${bp.wingCode} · ${bp.name}`;
+
+      const contam = runtimeLevel.contamination.current;
+      this.hudContaminationValue.textContent = `${contam}%`;
+      this.hudContaminationFill.style.width = `${contam}%`;
+      this.hudContaminationWrap.setAttribute("aria-valuenow", String(contam));
+
+      const activatedCount = runtimeLevel.objectives.pinLocksActivated;
+      const totalLocks = runtimeLevel.objectives.totalPinLocks;
       this.hudPinLocksValue.textContent = `${activatedCount} / ${totalLocks}`;
 
       this.hudPinLocksPips.innerHTML = "";
-      for (const lock of level.pinLocks) {
+      for (const lock of runtimeLevel.pinLocks) {
         const pip = document.createElement("span");
         pip.className = `pin-pip${lock.activated ? " is-active" : ""}`;
-        pip.title = `${lock.label} (${lock.pins}-pin)`;
+        pip.title = `${lock.id} (${lock.pins}-pin)`;
         this.hudPinLocksPips.appendChild(pip);
       }
 
-      this.hudPlayerStatus.textContent = this.playerStatus;
-    }
-
-    setState(nextState) {
-      this.state = nextState;
-
-      this.overlayTitle.classList.toggle("is-hidden", nextState !== GAME_CONFIG.STATES.TITLE);
-      this.overlayWings.classList.toggle("is-hidden", nextState !== GAME_CONFIG.STATES.LEVEL_SELECT);
-
-      const statusLabels = {
-        [GAME_CONFIG.STATES.BOOTING]: "Initializing Conservatory...",
-        [GAME_CONFIG.STATES.TITLE]: "Title Ready · 8 Wings Registered",
-        [GAME_CONFIG.STATES.LEVEL_SELECT]: "Browsing 8 Conservatory Wings",
-        [GAME_CONFIG.STATES.WING_PREVIEW]: `Wing 0${this.activeLevelId} Active · Environment Ready`
-      };
-      this._setStatus(statusLabels[nextState] || "Ready");
+      this.hudPlayerStatus.textContent = runtimeLevel.player.status;
     }
 
     _setStatus(text) {
@@ -1346,8 +1628,11 @@
           this.accumulator -= GAME_CONFIG.FIXED_DT;
         }
 
-        const activeLevel = this.levels.getById(this.activeLevelId);
-        this.renderer.render(activeLevel, this.elapsed, this.state);
+        this.renderer.render(
+          this.stateManager.getRuntimeLevel(),
+          this.elapsed,
+          this.stateManager.getState()
+        );
 
         this._updateFps(rawDt);
         this.rafId = global.requestAnimationFrame(tick);
@@ -1357,6 +1642,9 @@
     }
 
     _fixedUpdate(dt) {
+      if (this.stateManager.getState() === GAME_CONFIG.STATES.PAUSED) {
+        return;
+      }
       this.elapsed += dt;
       this.renderer.updateMotes(dt);
     }
@@ -1374,12 +1662,13 @@
   }
 
   /* -------------------------------------------------------------------------
-   * 8. Bootstrap on DOMContentLoaded
+   * 9. Bootstrap on DOMContentLoaded
    * ---------------------------------------------------------------------- */
   global.addEventListener("DOMContentLoaded", () => {
     const engine = new GameEngine();
     global.PressedFloraSolenoid = {
       engine,
+      stateManager: engine.stateManager,
       config: GAME_CONFIG
     };
     engine.init();

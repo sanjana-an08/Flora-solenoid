@@ -280,6 +280,12 @@ body {
   background: radial-gradient(circle at center, rgba(9, 24, 19, 0.22), rgba(5, 13, 10, 0.58));
 }
 
+.stage-overlay--banner {
+  align-items: flex-end;
+  padding-bottom: 28px;
+  background: linear-gradient(180deg, transparent 55%, rgba(5, 13, 10, 0.45) 100%);
+}
+
 .is-hidden {
   display: none !important;
 }
@@ -294,6 +300,11 @@ body {
   box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55);
   backdrop-filter: blur(6px);
   text-align: center;
+}
+
+.herbarium-card--compact {
+  max-width: 440px;
+  padding: 18px 22px;
 }
 
 .card-kicker {
