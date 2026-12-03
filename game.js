@@ -677,9 +677,9 @@
           landingStart: { x: 56, y: 610, w: 180, h: 36, material: "planter" },
           segments: [
             { kind: "elevated", x: 311, y: 555, w: 74, h: 22, material: "glass", unstable: true },
-            { kind: "stable", x: 470, y: 495, w: 175, h: 24, material: "metal" },
-            { kind: "elevated", x: 720, y: 440, w: 72, h: 22, material: "glass", unstable: true },
-            { kind: "stable", x: 877, y: 375, w: 190, h: 24, material: "planter" },
+            { kind: "stable", x: 448, y: 505, w: 185, h: 24, material: "metal" },
+            { kind: "elevated", x: 705, y: 445, w: 72, h: 22, material: "glass", unstable: true },
+            { kind: "stable", x: 842, y: 390, w: 195, h: 24, material: "planter" },
             { kind: "elevated", x: 695, y: 575, w: 74, h: 22, material: "glass", unstable: true },
             { kind: "elevated", x: 845, y: 595, w: 74, h: 22, material: "glass", unstable: true },
             { kind: "stable", x: 1095, y: 465, w: 90, h: 22, material: "metal" }
@@ -692,17 +692,17 @@
           { x: 1090, y: 32, length: 190, phase: 3.1, blossoms: 2, planter: false }
         ],
         solenoids: [
-          { x: 525, y: 459, currentDir: "up", targetDir: "right", targetLockId: "LOCK-03A", energized: false, label: "SOL-C1" },
-          { x: 990, y: 339, currentDir: "left", targetDir: "down", targetLockId: "LOCK-03B", energized: false, label: "SOL-C2" }
+          { x: 505, y: 469, currentDir: "up", targetDir: "right", targetLockId: "LOCK-03A", energized: false, label: "SOL-C1" },
+          { x: 960, y: 354, currentDir: "left", targetDir: "down", targetLockId: "LOCK-03B", energized: false, label: "SOL-C2" }
         ],
         pinLocks: [
-          { x: 900, y: 313, pins: 2, activated: false, label: "LOCK-03A" },
+          { x: 870, y: 328, pins: 2, activated: false, label: "LOCK-03A" },
           { x: 1045, y: 498, pins: 3, activated: false, label: "LOCK-03B" }
         ],
-        gauges: [{ x: 490, y: 457 }],
+        gauges: [{ x: 472, y: 467 }],
         floraProps: [
           { x: 195, y: 575, kind: "pressed", hue: "#e76f51" },
-          { x: 960, y: 340, kind: "pressed", hue: "#e9c46a" },
+          { x: 932, y: 355, kind: "pressed", hue: "#e9c46a" },
           { x: 1185, y: 525, kind: "bloom", hue: "#e76f51" },
           { x: 100, y: 575, kind: "fern", hue: "#52b788" }
         ]
@@ -740,7 +740,7 @@
             { kind: "elevated", x: 565, y: 495, w: 190, h: 24, material: "glass" },
             { kind: "elevated", x: 315, y: 430, w: 110, h: 22, material: "glass", unstable: true },
             { kind: "stable", x: 110, y: 385, w: 165, h: 24, material: "planter" },
-            { kind: "stable", x: 465, y: 345, w: 185, h: 24, material: "metal" },
+            { kind: "stable", x: 465, y: 360, w: 185, h: 24, material: "metal" },
             { kind: "elevated", x: 705, y: 305, w: 185, h: 24, material: "glass" },
             { kind: "elevated", x: 810, y: 465, w: 85, h: 22, material: "glass", unstable: true }
           ],
@@ -753,14 +753,14 @@
         ],
         solenoids: [
           { x: 385, y: 514, currentDir: "down", targetDir: "up", targetLockId: "LOCK-04A", energized: false, label: "SOL-D1" },
-          { x: 530, y: 309, currentDir: "up", targetDir: "right", targetLockId: "LOCK-04A", energized: false, label: "SOL-D2" },
+          { x: 530, y: 324, currentDir: "up", targetDir: "right", targetLockId: "LOCK-04A", energized: false, label: "SOL-D2" },
           { x: 775, y: 269, currentDir: "left", targetDir: "right", targetLockId: "LOCK-04B", energized: false, label: "SOL-D3" }
         ],
         pinLocks: [
           { x: 635, y: 433, pins: 2, activated: false, label: "LOCK-04A" },
           { x: 995, y: 273, pins: 3, activated: false, label: "LOCK-04B" }
         ],
-        gauges: [{ x: 345, y: 512 }, { x: 492, y: 307 }],
+        gauges: [{ x: 345, y: 512 }, { x: 492, y: 322 }],
         floraProps: [
           { x: 195, y: 565, kind: "bloom", hue: "#f28482" },
           { x: 165, y: 350, kind: "pressed", hue: "#e9c46a" },
@@ -877,13 +877,13 @@
             // Alpha Network (Left Vault Wing)
             { kind: "elevated", x: 405, y: 575, w: 80, h: 22, material: "glass", unstable: true },
             { kind: "stable", x: 145, y: 540, w: 225, h: 24, material: "metal" },
-            { kind: "elevated", x: 70, y: 445, w: 72, h: 22, material: "glass", unstable: true },
-            { kind: "elevated", x: 170, y: 365, w: 220, h: 24, material: "glass" },
+            { kind: "elevated", x: 70, y: 465, w: 72, h: 22, material: "glass", unstable: true },
+            { kind: "elevated", x: 170, y: 400, w: 220, h: 24, material: "glass" },
             // Beta Network (Right Vault Wing)
             { kind: "elevated", x: 795, y: 575, w: 80, h: 22, material: "glass", unstable: true },
             { kind: "stable", x: 910, y: 540, w: 225, h: 24, material: "metal" },
-            { kind: "elevated", x: 1138, y: 445, w: 72, h: 22, material: "glass", unstable: true },
-            { kind: "elevated", x: 890, y: 365, w: 220, h: 24, material: "glass" }
+            { kind: "elevated", x: 1138, y: 465, w: 72, h: 22, material: "glass", unstable: true },
+            { kind: "elevated", x: 890, y: 400, w: 220, h: 24, material: "glass" }
           ],
           landingExit: { x: 505, y: 275, w: 270, h: 32, material: "planter" }
         },
@@ -894,9 +894,9 @@
         ],
         solenoids: [
           { x: 190, y: 504, currentDir: "left", targetDir: "right", targetLockId: "LOCK-06A", energized: false, label: "SOL-F1" },
-          { x: 255, y: 329, currentDir: "up", targetDir: "down", targetLockId: "LOCK-06A", energized: false, label: "SOL-F2" },
+          { x: 255, y: 364, currentDir: "up", targetDir: "down", targetLockId: "LOCK-06A", energized: false, label: "SOL-F2" },
           { x: 1045, y: 504, currentDir: "right", targetDir: "left", targetLockId: "LOCK-06B", energized: false, label: "SOL-F3" },
-          { x: 975, y: 329, currentDir: "up", targetDir: "down", targetLockId: "LOCK-06B", energized: false, label: "SOL-F4" }
+          { x: 975, y: 364, currentDir: "up", targetDir: "down", targetLockId: "LOCK-06B", energized: false, label: "SOL-F4" }
         ],
         pinLocks: [
           { x: 295, y: 478, pins: 3, activated: false, label: "LOCK-06A" },
@@ -1002,9 +1002,9 @@
             { kind: "elevated", x: 745, y: 510, w: 62, h: 22, material: "glass", unstable: true },
             { kind: "stable", x: 825, y: 540, w: 155, h: 22, material: "metal" },
             { kind: "elevated", x: 370, y: 390, w: 64, h: 22, material: "glass", unstable: true },
-            { kind: "elevated", x: 165, y: 335, w: 185, h: 24, material: "glass" },
+            { kind: "elevated", x: 175, y: 348, w: 195, h: 24, material: "glass" },
             { kind: "elevated", x: 845, y: 390, w: 64, h: 22, material: "glass", unstable: true },
-            { kind: "elevated", x: 930, y: 335, w: 185, h: 24, material: "glass" },
+            { kind: "elevated", x: 910, y: 348, w: 195, h: 24, material: "glass" },
             { kind: "stable", x: 395, y: 290, w: 72, h: 20, material: "metal" },
             { kind: "stable", x: 810, y: 290, w: 72, h: 20, material: "metal" }
           ],
@@ -1019,8 +1019,8 @@
         solenoids: [
           { x: 370, y: 504, currentDir: "up", targetDir: "right", targetLockId: "LOCK-08A", energized: false, label: "SOL-H1" },
           { x: 575, y: 439, currentDir: "down", targetDir: "right", targetLockId: "LOCK-08A", energized: false, label: "SOL-H2" },
-          { x: 235, y: 299, currentDir: "left", targetDir: "down", targetLockId: "LOCK-08B", energized: false, label: "SOL-H3" },
-          { x: 1000, y: 299, currentDir: "right", targetDir: "down", targetLockId: "LOCK-08B", energized: false, label: "SOL-H4" },
+          { x: 235, y: 312, currentDir: "left", targetDir: "down", targetLockId: "LOCK-08B", energized: false, label: "SOL-H3" },
+          { x: 1000, y: 312, currentDir: "right", targetDir: "down", targetLockId: "LOCK-08B", energized: false, label: "SOL-H4" },
           {
             x: 525,
             y: 219,
@@ -1240,6 +1240,7 @@
       this._drawSolenoidConnections(ctx, runtimeLevel.solenoids, runtimeLevel.pinLocks, elapsed);
       this._drawVines(ctx, level.vines, level.palette.vineColor, elapsed);
       this._drawPlatforms(ctx, level.platforms, level.palette.glassTint, runtimeLevel.unstableTiles);
+      this._drawBottomHazard(ctx, W, H, elapsed);
       this._drawMechanicalGauges(ctx, level.gauges || [], elapsed);
       this._drawSafeZoneMarkers(ctx, level.safeZones || []);
       this._drawFloraProps(ctx, level.floraProps, elapsed);
@@ -1760,6 +1761,37 @@
           ctx.fillRect(p.x + p.w - 7, p.y - 6, 5, 6);
         }
       });
+      ctx.restore();
+    }
+
+    _drawBottomHazard(ctx, W, H, elapsed) {
+      const hazardY = H - 44;
+      ctx.save();
+      // Unrecoverable conservatory acid/bramble sump trench along bottom edge
+      ctx.fillStyle = "rgba(18, 44, 24, 0.88)";
+      ctx.fillRect(36, hazardY, W - 72, 16);
+
+      const glowAlpha = 0.28 + Math.sin(elapsed * 4.2) * 0.1;
+      ctx.fillStyle = `rgba(105, 219, 124, ${glowAlpha})`;
+      ctx.fillRect(36, hazardY, W - 72, 6);
+
+      ctx.strokeStyle = "#e76f51";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(36, hazardY);
+      ctx.lineTo(W - 36, hazardY);
+      ctx.stroke();
+
+      // Lightweight thorn / glass shard teeth across the sump rim
+      ctx.fillStyle = "#95d5b2";
+      for (let x = 44; x < W - 44; x += 28) {
+        ctx.beginPath();
+        ctx.moveTo(x, hazardY + 8);
+        ctx.lineTo(x + 7, hazardY - 3);
+        ctx.lineTo(x + 14, hazardY + 8);
+        ctx.closePath();
+        ctx.fill();
+      }
       ctx.restore();
     }
 
@@ -2813,7 +2845,7 @@
           [GAME_CONFIG.STATES.PLAYING]: "Nominal · Active",
           [GAME_CONFIG.STATES.PAUSED]: "Suspended · Paused",
           [GAME_CONFIG.STATES.LEVEL_COMPLETE]: "Specimen Secured",
-          [GAME_CONFIG.STATES.GAME_OVER]: "Contaminated · Offline"
+          [GAME_CONFIG.STATES.GAME_OVER]: payload.statusLabel || "Contaminated · Offline"
         };
         if (statusByState[nextState]) {
           this.runtimeLevel.player.status = statusByState[nextState];
@@ -2973,7 +3005,8 @@
         leftWall: 36,
         rightWall: GAME_CONFIG.LOGICAL_WIDTH - 36,
         ceiling: 12,
-        floor: GAME_CONFIG.LOGICAL_HEIGHT - 30
+        floor: GAME_CONFIG.LOGICAL_HEIGHT - 30,
+        hazardY: GAME_CONFIG.LOGICAL_HEIGHT - 44
       });
       this.physics = Object.freeze({
         moveSpeed: 295,
@@ -3092,6 +3125,10 @@
         falling: "Nominal · Falling"
       };
       player.status = statusLabels[player.animState];
+
+      return {
+        fellIntoHazard: player.y + player.h >= b.hazardY
+      };
     }
 
     interact(runtimeLevel) {
@@ -3837,6 +3874,7 @@
       this.completeSummary = document.getElementById("complete-summary");
       this.gameoverReason = document.getElementById("gameover-reason");
       this.btnPause = document.getElementById("btn-pause");
+      this.btnRestartHud = document.getElementById("btn-restart-hud");
       this.btnNextWing = document.getElementById("btn-next-wing");
 
       // HUD elements
@@ -3994,13 +4032,15 @@
       });
 
       this.btnPause.addEventListener("click", () => this.togglePause());
+      this.btnRestartHud.addEventListener("click", () => this.restartWing());
 
       document.getElementById("btn-resume").addEventListener("click", () => {
+        this.audio.playCue("select");
         this.stateManager.changeState(GAME_CONFIG.STATES.PLAYING);
       });
 
       document.getElementById("btn-restart-paused").addEventListener("click", () => {
-        this.stateManager.resetState(GAME_CONFIG.STATES.READY);
+        this.restartWing();
       });
 
       document.getElementById("btn-menu-paused").addEventListener("click", () => {
@@ -4017,7 +4057,7 @@
       });
 
       document.getElementById("btn-replay-wing").addEventListener("click", () => {
-        this.stateManager.resetState(GAME_CONFIG.STATES.READY);
+        this.restartWing();
       });
 
       document.getElementById("btn-menu-complete").addEventListener("click", () => {
@@ -4025,7 +4065,7 @@
       });
 
       document.getElementById("btn-retry-wing").addEventListener("click", () => {
-        this.stateManager.resetState(GAME_CONFIG.STATES.READY);
+        this.restartWing();
       });
 
       document.getElementById("btn-wings-gameover").addEventListener("click", () => {
@@ -4211,7 +4251,15 @@
           this.stateManager.resetState(GAME_CONFIG.STATES.MAIN_MENU, this.progression.currentLevelId);
         }
       } else if (action === "REINIT_WING") {
-        this.loadWing(this.stateManager.activeLevelId);
+        if (
+          current === GAME_CONFIG.STATES.PLAYING ||
+          current === GAME_CONFIG.STATES.PAUSED ||
+          current === GAME_CONFIG.STATES.READY ||
+          current === GAME_CONFIG.STATES.LEVEL_COMPLETE ||
+          current === GAME_CONFIG.STATES.GAME_OVER
+        ) {
+          this.restartWing();
+        }
       } else if (action === "SELECT_WING" && typeof payload === "number") {
         this.loadWing(payload);
       }
@@ -4220,10 +4268,20 @@
     togglePause() {
       const current = this.stateManager.getState();
       if (current === GAME_CONFIG.STATES.PLAYING) {
+        this.audio.playCue("select");
         this.stateManager.changeState(GAME_CONFIG.STATES.PAUSED);
       } else if (current === GAME_CONFIG.STATES.PAUSED) {
+        this.audio.playCue("select");
         this.stateManager.changeState(GAME_CONFIG.STATES.PLAYING);
       }
+    }
+
+    restartWing() {
+      const activeId = this.stateManager.activeLevelId;
+      if (!this.progression.isUnlocked(activeId)) return false;
+      this.audio.playCue("select");
+      this.stateManager.resetState(GAME_CONFIG.STATES.PLAYING, activeId);
+      return true;
     }
 
     loadWing(levelId) {
@@ -4249,6 +4307,9 @@
         currentState === GAME_CONFIG.STATES.PLAYING || currentState === GAME_CONFIG.STATES.PAUSED;
       this.btnPause.classList.toggle("is-hidden", !showPauseBtn);
       this.btnPause.textContent = currentState === GAME_CONFIG.STATES.PAUSED ? "Resume" : "Pause";
+      if (this.btnRestartHud) {
+        this.btnRestartHud.classList.toggle("is-hidden", !showPauseBtn);
+      }
 
       if (currentState !== GAME_CONFIG.STATES.LEVEL_COMPLETE) {
         this.renderer.clearVictoryPetals();
@@ -4434,7 +4495,7 @@
         const prevPulseKey = this._getPulseHudKey(runtimeLevel);
 
         this.unstableTileSystem.update(runtimeLevel, dt, this.elapsed);
-        this.playerController.update(runtimeLevel, this.input, dt);
+        const playerResult = this.playerController.update(runtimeLevel, this.input, dt);
         this.pinLockSystem.update(runtimeLevel, dt);
         const sporeResult = this.sporeSystem.update(runtimeLevel, dt);
         const reachedExit = this.solenoidSystem.update(runtimeLevel, dt);
@@ -4452,10 +4513,20 @@
           this._syncHUD(runtimeLevel);
         }
 
+        if (playerResult && playerResult.fellIntoHazard) {
+          this.audio.playCue("alarm");
+          this.stateManager.changeState(GAME_CONFIG.STATES.GAME_OVER, {
+            reason: `Fell into the unrecoverable conservatory sump in ${runtimeLevel.blueprint.wingCode}.`,
+            statusLabel: "Hazard · Offline"
+          });
+          return;
+        }
+
         if (sporeResult.gameOver) {
           this.audio.playCue("alarm");
           this.stateManager.changeState(GAME_CONFIG.STATES.GAME_OVER, {
-            reason: `Spore-drift contamination reached 100% in ${runtimeLevel.blueprint.wingCode}.`
+            reason: `Spore-drift contamination reached 100% in ${runtimeLevel.blueprint.wingCode}.`,
+            statusLabel: "Contaminated · Offline"
           });
           return;
         }
