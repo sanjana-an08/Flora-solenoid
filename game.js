@@ -388,9 +388,19 @@
       {
         id: 1,
         wingCode: "Wing 01",
-        name: "Atrium of First Sprouts",
+        name: "Botanical Basics",
         floraSpecies: "Pressed Snowdrop",
-        initialContamination: 12,
+        initialContamination: 0,
+        isTutorial: true,
+        sporeAnchors: [
+          { x: 880, y: 420, rx: 66, ry: 38, driftX: 38, driftY: 20, speed: 0.4 }
+        ],
+        tutorialZones: [
+          { x: 165, y: 500, text: "1. Move [A/D] & Jump [Space/W]" },
+          { x: 552, y: 375, text: "2. Align & Pulse Solenoid [E]" },
+          { x: 775, y: 465, text: "3. Unstable Tile (2s)" },
+          { x: 1125, y: 410, text: "4. Pin-Lock & Exit" }
+        ],
         palette: {
           skyTop: "#0c261e",
           skyBottom: "#1d4a3a",
@@ -911,6 +921,7 @@
       this._drawSporeClouds(ctx, runtimeLevel.sporeState, elapsed);
       this._drawPollenMotes(ctx);
       this._drawSporeScreenEffects(ctx, runtimeLevel.contamination, elapsed, W, H, appState);
+      this._drawTutorialGuide(ctx, runtimeLevel, elapsed, W, H, appState);
       this._drawConservatoryPerimeterFrame(ctx, W, H);
     }
 
@@ -2153,6 +2164,72 @@
       ctx.restore();
     }
 
+    _drawTutorialGuide(ctx, runtimeLevel, elapsed, W, H, appState) {
+      const level = runtimeLevel.blueprint;
+      if (!level.isTutorial || appState !== GAME_CONFIG.STATES.PLAYING) return;
+
+      ctx.save();
+
+      // Subtle in-world conservatory zone signposts
+      for (const zone of level.tutorialZones || []) {
+        ctx.font = "600 9.5px ui-monospace, SFMono-Regular, Consolas, monospace";
+        const w = ctx.measureText(zone.text).width + 16;
+        const x = zone.x - w * 0.5;
+        const y = zone.y;
+
+        ctx.fillStyle = "rgba(10, 26, 20, 0.80)";
+        ctx.strokeStyle = "rgba(207, 162, 85, 0.45)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, 18, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#d8f3dc";
+        ctx.textAlign = "center";
+        ctx.fillText(zone.text, zone.x, y + 12.5);
+      }
+
+      // Context-aware guided instruction banner at bottom-center of floor frame
+      const player = runtimeLevel.player;
+      const sol = runtimeLevel.solenoids[0];
+      let guideText =
+        "Step 1/5 · Use [A]/[D] or [←]/[→] to walk, and [Space]/[W] to jump onto the platform.";
+
+      if (runtimeLevel.objectives.exitUnlocked) {
+        guideText =
+          "Step 5/5 · Pin-Lock Open! Cross the 2s glass tile, watch the spore drift, and enter EXIT OPEN.";
+      } else if (sol && sol.pulseSession && sol.pulseSession.active) {
+        guideText =
+          "Step 4/5 · Press [E] or Click when the cursor hits the green center zone (2 beats).";
+      } else if (sol && sol.aligned && !sol.activated) {
+        guideText =
+          "Step 3/5 · Aligned! Press [E] or Click SOL-A1 to begin the 2-beat rhythmic pulse.";
+      } else if (player.x + player.w > 410) {
+        guideText =
+          "Step 2/5 · Approach SOL-A1 and press [E] or Click to aim the coil arrow (→) at the Pin-Lock.";
+      }
+
+      ctx.font = "600 11px ui-monospace, SFMono-Regular, Consolas, monospace";
+      const boxW = Math.min(W - 120, ctx.measureText(guideText).width + 28);
+      const boxX = W * 0.5 - boxW * 0.5;
+      const boxY = H - 30;
+
+      ctx.fillStyle = "rgba(9, 23, 18, 0.92)";
+      ctx.strokeStyle = "#e9c46a";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY, boxW, 24, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#fff3b0";
+      ctx.textAlign = "center";
+      ctx.fillText(guideText, W * 0.5, boxY + 15.5);
+
+      ctx.restore();
+    }
+
     _drawPollenMotes(ctx) {
       ctx.save();
       ctx.fillStyle = "rgba(244, 219, 147, 0.58)";
@@ -2905,7 +2982,7 @@
   class SporeSystem {
     static getConfig(levelId) {
       const table = [
-        { cloudCount: 1, safeDuration: 5.0, warningDuration: 2.2, dangerDuration: 3.2, ratePerSec: 9 },
+        { cloudCount: 1, safeDuration: 5.5, warningDuration: 2.4, dangerDuration: 2.8, ratePerSec: 7 },
         { cloudCount: 2, safeDuration: 4.6, warningDuration: 2.0, dangerDuration: 3.5, ratePerSec: 11 },
         { cloudCount: 2, safeDuration: 4.2, warningDuration: 1.9, dangerDuration: 3.8, ratePerSec: 13 },
         { cloudCount: 2, safeDuration: 3.9, warningDuration: 1.8, dangerDuration: 4.0, ratePerSec: 15 },
@@ -2920,12 +2997,14 @@
 
     static createInitialSporeState(blueprint) {
       const cfg = SporeSystem.getConfig(blueprint.id);
-      const anchors = [
-        { x: 620, y: 430, rx: 78, ry: 46, driftX: 65, driftY: 28, speed: 0.48 },
-        { x: 370, y: 470, rx: 72, ry: 44, driftX: 52, driftY: 32, speed: 0.56 },
-        { x: 890, y: 390, rx: 74, ry: 45, driftX: 58, driftY: 30, speed: 0.52 },
-        { x: 640, y: 270, rx: 70, ry: 42, driftX: 85, driftY: 26, speed: 0.62 }
-      ];
+      const anchors = Array.isArray(blueprint.sporeAnchors) && blueprint.sporeAnchors.length > 0
+        ? blueprint.sporeAnchors
+        : [
+            { x: 620, y: 430, rx: 78, ry: 46, driftX: 65, driftY: 28, speed: 0.48 },
+            { x: 370, y: 470, rx: 72, ry: 44, driftX: 52, driftY: 32, speed: 0.56 },
+            { x: 890, y: 390, rx: 74, ry: 45, driftX: 58, driftY: 30, speed: 0.52 },
+            { x: 640, y: 270, rx: 70, ry: 42, driftX: 85, driftY: 26, speed: 0.62 }
+          ];
 
       const clouds = [];
       for (let i = 0; i < cfg.cloudCount; i += 1) {
