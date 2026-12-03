@@ -1357,81 +1357,188 @@
         ctx.arc(tx, ty, 3.6, 0, Math.PI * 2);
         ctx.fill();
 
-        // Current coil direction pointer needle
-        const curAngle = dirAngles[sol.currentDir] ?? -Math.PI / 2;
-        ctx.strokeStyle = sol.activated
-          ? "#95d5b2"
-          : sol.aligned
-            ? "#52b788"
-            : "#e76f51";
-        ctx.lineWidth = 2.6;
-        ctx.lineCap = "round";
+      const curAngle = dirAngles[sol.currentDir] ?? -Math.PI / 2;
+      ctx.strokeStyle = sol.activated
+        ? "#95d5b2"
+        : sol.aligned
+          ? "#52b788"
+          : "#e76f51";
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(dialX, dialY);
+      ctx.lineTo(
+        dialX + Math.cos(curAngle) * (dialR - 3),
+        dialY + Math.sin(curAngle) * (dialR - 3)
+      );
+      ctx.stroke();
+
+      // Successful pulse ripple animation & completion burst rings
+      const ps = sol.pulseSession;
+      if (ps && ps.hitFlash > 0) {
+        const pProg = 1 - ps.hitFlash / 0.42;
+        ctx.strokeStyle = `rgba(116, 198, 157, ${1 - pProg})`;
+        ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.moveTo(dialX, dialY);
-        ctx.lineTo(
-          dialX + Math.cos(curAngle) * (dialR - 3),
-          dialY + Math.sin(curAngle) * (dialR - 3)
-        );
+        ctx.arc(cx, cy, 24 + pProg * 36, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      if (ps && ps.completionBurst > 0) {
+        const cProg = 1 - ps.completionBurst / 0.9;
+        ctx.strokeStyle = `rgba(233, 196, 106, ${1 - cProg})`;
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 26 + cProg * 62, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = `rgba(149, 213, 178, ${(1 - cProg) * 0.85})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 18 + cProg * 44, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Solenoid label tag below coil
+      ctx.fillStyle = "rgba(10, 24, 19, 0.88)";
+      ctx.fillRect(sol.x - 2, sol.y + 30, 52, 13);
+      ctx.fillStyle = sol.activated ? "#95d5b2" : sol.aligned ? "#e9c46a" : "#9eb9ab";
+      ctx.font = "600 9px ui-monospace, SFMono-Regular, Consolas, monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(sol.id || sol.label || "SOL", cx, sol.y + 39);
+
+      // Active Pulse-Driven Rhythm HUD above solenoid
+      const isPulseActive = ps && ps.active && !sol.activated;
+      if (isPulseActive) {
+        const barW = 148;
+        const barH = 14;
+        const shakeX = ps.missFlash > 0 ? Math.sin(elapsed * 55) * 4 : 0;
+        const barX = cx - barW * 0.5 + shakeX;
+        const barY = dialY - 40;
+
+        // 1. Rhythm sequence indicators (pip dots per required pulse)
+        const pipSpacing = 18;
+        const pipsStartX = cx - ((ps.requiredPulses - 1) * pipSpacing) * 0.5;
+        const pipY = barY - 14;
+        for (let i = 0; i < ps.requiredPulses; i += 1) {
+          const px = pipsStartX + i * pipSpacing;
+          const isDone = i < ps.completedPulses;
+          const isNext = i === ps.completedPulses;
+
+          ctx.fillStyle = ps.missFlash > 0
+            ? "#e76f51"
+            : isDone
+              ? "#52b788"
+              : isNext
+                ? "#e9c46a"
+                : "#182c25";
+          ctx.strokeStyle = isDone ? "#d8f3dc" : isNext ? "#fff3b0" : "#7d5622";
+          ctx.lineWidth = isNext ? 2 : 1.4;
+          ctx.beginPath();
+          ctx.arc(px, pipY, isNext ? 5.5 : 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // 2. Visible Timing Indicator track + sweet-spot target zone
+        ctx.fillStyle = ps.missFlash > 0 ? "rgba(72, 24, 20, 0.94)" : "rgba(10, 24, 19, 0.94)";
+        ctx.strokeStyle = ps.missFlash > 0 ? "#e76f51" : ps.hitFlash > 0 ? "#74c69d" : "#cfa255";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.roundRect(barX, barY, barW, barH, 4);
+        ctx.fill();
         ctx.stroke();
 
-        // Solenoid label tag below coil
-        ctx.fillStyle = "rgba(10, 24, 19, 0.88)";
-        ctx.fillRect(sol.x - 2, sol.y + 30, 52, 13);
-        ctx.fillStyle = sol.activated ? "#95d5b2" : sol.aligned ? "#e9c46a" : "#9eb9ab";
-        ctx.font = "600 9px ui-monospace, SFMono-Regular, Consolas, monospace";
+        // Target sweet-spot zone centered at 0.5
+        const zoneW = ps.windowHalf * 2 * barW;
+        const zoneX = barX + barW * 0.5 - zoneW * 0.5;
+        ctx.fillStyle = ps.hitFlash > 0 ? "rgba(116, 198, 157, 0.72)" : "rgba(82, 183, 136, 0.42)";
+        ctx.fillRect(zoneX, barY + 2, zoneW, barH - 4);
+
+        // Center beat tick line
+        ctx.strokeStyle = "#d8f3dc";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(barX + barW * 0.5, barY + 1);
+        ctx.lineTo(barX + barW * 0.5, barY + barH - 1);
+        ctx.stroke();
+
+        // Moving timing cursor
+        const cursorX = barX + 4 + ps.cursorPos * (barW - 8);
+        const inZone = Math.abs(ps.cursorPos - 0.5) <= ps.windowHalf;
+        ctx.fillStyle = ps.missFlash > 0 ? "#ff9b85" : inZone ? "#fff3b0" : "#e9c46a";
+        ctx.fillRect(cursorX - 2.5, barY - 2, 5, barH + 4);
+
+        // 3. Pulse Progress Bar directly under timing bar
+        const progY = barY + barH + 4;
+        const progH = 6;
+        const ratio = Math.min(1, ps.completedPulses / ps.requiredPulses);
+        ctx.fillStyle = "rgba(10, 24, 19, 0.9)";
+        ctx.fillRect(barX, progY, barW, progH);
+        const progGrad = ctx.createLinearGradient(barX, progY, barX + barW, progY);
+        progGrad.addColorStop(0, "#52b788");
+        progGrad.addColorStop(1, "#e9c46a");
+        ctx.fillStyle = progGrad;
+        ctx.fillRect(barX + 1, progY + 1, (barW - 2) * ratio, progH - 2);
+        ctx.strokeStyle = "rgba(207, 162, 85, 0.5)";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(barX, progY, barW, progH);
+
+        // Compact prompt label above pips
+        ctx.fillStyle = "#edf7f1";
+        ctx.font = "600 9.5px ui-monospace, SFMono-Regular, Consolas, monospace";
         ctx.textAlign = "center";
-        ctx.fillText(sol.id || sol.label || "SOL", cx, sol.y + 39);
-
-        // Feedback banner (aligned / misaligned / activated)
-        if (sol.feedback && sol.feedback.timer > 0) {
-          const palette = {
-            aligned: { bg: "rgba(16, 48, 36, 0.95)", border: "#52b788", text: "#d8f3dc" },
-            misaligned: { bg: "rgba(56, 26, 20, 0.95)", border: "#e76f51", text: "#ffd6cc" },
-            activated: { bg: "rgba(18, 52, 34, 0.96)", border: "#e9c46a", text: "#fff3b0" }
-          }[sol.feedback.type] || { bg: "rgba(10, 24, 19, 0.92)", border: "#e9c46a", text: "#edf7f1" };
-
-          ctx.font = "700 10.5px ui-monospace, SFMono-Regular, Consolas, monospace";
-          const textW = Math.max(120, ctx.measureText(sol.feedback.text).width + 18);
-          const bx = cx - textW * 0.5;
-          const by = dialY - 40;
-
-          ctx.fillStyle = palette.bg;
-          ctx.strokeStyle = palette.border;
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.roundRect(bx, by, textW, 20, 5);
-          ctx.fill();
-          ctx.stroke();
-
-          ctx.fillStyle = palette.text;
-          ctx.textAlign = "center";
-          ctx.fillText(sol.feedback.text, cx, by + 13.5);
-        } else if (isNearby && !sol.activated) {
-          // Interaction prompt when player approaches a solenoid
-          const promptText = sol.aligned
-            ? `[E] / Click · Activate ${sol.id}`
-            : `[E] / Click · Align (${dirArrows[sol.currentDir]} → ${dirArrows[sol.targetDir]})`;
-
-          ctx.font = "600 10.5px ui-monospace, SFMono-Regular, Consolas, monospace";
-          const pw = Math.max(148, ctx.measureText(promptText).width + 18);
-          const px = cx - pw * 0.5;
-          const py = dialY - 40;
-
-          ctx.fillStyle = "rgba(11, 27, 22, 0.94)";
-          ctx.strokeStyle = sol.aligned ? "#52b788" : "#e9c46a";
-          ctx.lineWidth = 1.6;
-          ctx.beginPath();
-          ctx.roundRect(px, py, pw, 20, 5);
-          ctx.fill();
-          ctx.stroke();
-
-          ctx.fillStyle = sol.aligned ? "#b7e4c7" : "#f3d27d";
-          ctx.textAlign = "center";
-          ctx.fillText(promptText, cx, py + 13.5);
-        }
+        ctx.fillText("[E] / Click on Green Zone", cx, pipY - 10);
       }
-      ctx.restore();
+
+      // Feedback banner (aligned / misaligned / pulse hit / miss / completion)
+      if (sol.feedback && sol.feedback.timer > 0) {
+        const palette = {
+          aligned: { bg: "rgba(16, 48, 36, 0.95)", border: "#52b788", text: "#d8f3dc" },
+          misaligned: { bg: "rgba(56, 26, 20, 0.95)", border: "#e76f51", text: "#ffd6cc" },
+          activated: { bg: "rgba(18, 52, 34, 0.96)", border: "#e9c46a", text: "#fff3b0" }
+        }[sol.feedback.type] || { bg: "rgba(10, 24, 19, 0.92)", border: "#e9c46a", text: "#edf7f1" };
+
+        ctx.font = "700 10.5px ui-monospace, SFMono-Regular, Consolas, monospace";
+        const textW = Math.max(120, ctx.measureText(sol.feedback.text).width + 18);
+        const bx = cx - textW * 0.5;
+        const by = isPulseActive ? dialY - 86 : dialY - 40;
+
+        ctx.fillStyle = palette.bg;
+        ctx.strokeStyle = palette.border;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, textW, 20, 5);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = palette.text;
+        ctx.textAlign = "center";
+        ctx.fillText(sol.feedback.text, cx, by + 13.5);
+      } else if (isNearby && !sol.activated && !isPulseActive) {
+        // Interaction prompt when player approaches a solenoid
+        const promptText = sol.aligned
+          ? `[E] / Click · Start Pulse (${ps ? ps.requiredPulses : 2} Beats)`
+          : `[E] / Click · Align (${dirArrows[sol.currentDir]} → ${dirArrows[sol.targetDir]})`;
+
+        ctx.font = "600 10.5px ui-monospace, SFMono-Regular, Consolas, monospace";
+        const pw = Math.max(148, ctx.measureText(promptText).width + 18);
+        const px = cx - pw * 0.5;
+        const py = dialY - 40;
+
+        ctx.fillStyle = "rgba(11, 27, 22, 0.94)";
+        ctx.strokeStyle = sol.aligned ? "#52b788" : "#e9c46a";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.roundRect(px, py, pw, 20, 5);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = sol.aligned ? "#b7e4c7" : "#f3d27d";
+        ctx.textAlign = "center";
+        ctx.fillText(promptText, cx, py + 13.5);
+      }
     }
+    ctx.restore();
+  }
 
     _drawPinLocks(ctx, pinLocks, elapsed) {
       const sprite = this.assets.get("pinLock");
@@ -1757,6 +1864,7 @@
       const freshSolenoids = blueprint.solenoids.map((sol, index) => {
         const currentDir = sol.currentDir || "up";
         const targetDir = sol.targetDir || "right";
+        const pulseCfg = SolenoidSystem.getPulseConfig(blueprint.id);
         return {
           ...sol,
           id: sol.label || `SOL-${blueprint.id}-${index + 1}`,
@@ -1769,7 +1877,20 @@
           initialEnergized: false,
           plungerOffset: 0,
           cooldown: 0,
-          feedback: null
+          feedback: null,
+          pulseSession: {
+            active: false,
+            completedPulses: 0,
+            requiredPulses: pulseCfg.requiredPulses,
+            beatPeriod: pulseCfg.beatPeriod,
+            windowHalf: pulseCfg.windowHalf,
+            timer: 0,
+            cursorPos: 0,
+            lastHitSweep: -1,
+            hitFlash: 0,
+            missFlash: 0,
+            completionBurst: 0
+          }
         };
       });
 
@@ -1991,6 +2112,21 @@
    * 9. Pressed-Flora Solenoid & Pin-Lock Alignment System
    * ---------------------------------------------------------------------- */
   class SolenoidSystem {
+    static getPulseConfig(levelId) {
+      const table = [
+        { requiredPulses: 2, beatPeriod: 1.4, windowHalf: 0.22 },
+        { requiredPulses: 3, beatPeriod: 1.3, windowHalf: 0.2 },
+        { requiredPulses: 3, beatPeriod: 1.22, windowHalf: 0.18 },
+        { requiredPulses: 3, beatPeriod: 1.14, windowHalf: 0.165 },
+        { requiredPulses: 4, beatPeriod: 1.06, windowHalf: 0.155 },
+        { requiredPulses: 4, beatPeriod: 0.98, windowHalf: 0.145 },
+        { requiredPulses: 4, beatPeriod: 0.9, windowHalf: 0.135 },
+        { requiredPulses: 5, beatPeriod: 0.84, windowHalf: 0.125 }
+      ];
+      const idx = Math.max(0, Math.min(table.length - 1, (levelId || 1) - 1));
+      return table[idx];
+    }
+
     constructor(audioManager) {
       this.audio = audioManager;
       this.directions = ["up", "right", "down", "left"];
@@ -2017,11 +2153,11 @@
 
     findSolenoidAtPoint(runtimeLevel, worldX, worldY) {
       for (const sol of runtimeLevel.solenoids) {
-        // Covers coil body, directional dial, and floating prompt box
+        // Covers coil body, directional dial, timing bar, and sequence pips
         if (
-          worldX >= sol.x - 42 &&
-          worldX <= sol.x + 90 &&
-          worldY >= sol.y - 68 &&
+          worldX >= sol.x - 54 &&
+          worldX <= sol.x + 102 &&
+          worldY >= sol.y - 108 &&
           worldY <= sol.y + 46
         ) {
           return sol;
@@ -2063,7 +2199,7 @@
         return { handled: true, outcome: "already_active", target: sol };
       }
 
-      // Rotate solenoid coil if not yet aligned with targetDir
+      // Step 1: Rotate solenoid coil if not yet aligned with targetDir
       if (sol.currentDir !== sol.targetDir) {
         const idx = this.directions.indexOf(sol.currentDir);
         sol.currentDir = this.directions[(idx + 1) % this.directions.length];
@@ -2072,8 +2208,8 @@
         if (sol.aligned) {
           sol.feedback = {
             type: "aligned",
-            text: `ALIGNED ${this.dirArrows[sol.targetDir]} · Press E / Click to Activate`,
-            timer: 2.2
+            text: `ALIGNED ${this.dirArrows[sol.targetDir]} · Press E / Click to Pulse`,
+            timer: 2.0
           };
           this.audio.playCue("aligned");
           return { handled: true, outcome: "aligned", target: sol };
@@ -2088,24 +2224,84 @@
         return { handled: true, outcome: "misaligned", target: sol };
       }
 
-      // Already aligned -> Activate solenoid and energize connected pin-lock
-      sol.activated = true;
-      sol.energized = true;
-      sol.aligned = true;
-      sol.plungerOffset = 1;
-      sol.feedback = {
-        type: "activated",
-        text: `${sol.id} ACTIVATED!`,
-        timer: 2.4
-      };
-      this.audio.playCue("solenoid");
-
-      const unlockedCount = this._syncConnectedPinLocks(runtimeLevel);
-      if (unlockedCount > 0) {
-        this.audio.playCue("tumbler");
+      // Step 2: Aligned -> Start pulse-driven rhythmic sequence if not active yet
+      const ps = sol.pulseSession;
+      if (!ps.active) {
+        ps.active = true;
+        ps.completedPulses = 0;
+        ps.timer = 0;
+        ps.cursorPos = 0;
+        ps.lastHitSweep = -1;
+        ps.hitFlash = 0;
+        ps.missFlash = 0;
+        sol.feedback = {
+          type: "aligned",
+          text: `Pulse Sequence Started (${ps.requiredPulses} Beats)`,
+          timer: 1.3
+        };
+        this.audio.playCue("interact");
+        return { handled: true, outcome: "pulse_started", target: sol };
       }
 
-      return { handled: true, outcome: "activated", target: sol, unlockedCount };
+      // Step 3: Evaluate rhythmic pulse timing against sweet spot
+      const sweepIndex = Math.floor(ps.timer / ps.beatPeriod);
+      if (sweepIndex === ps.lastHitSweep && ps.hitFlash > 0) {
+        return { handled: true, outcome: "duplicate_beat_ignored", target: sol };
+      }
+
+      const inSweetSpot = Math.abs(ps.cursorPos - 0.5) <= ps.windowHalf;
+      if (inSweetSpot) {
+        ps.completedPulses += 1;
+        ps.lastHitSweep = sweepIndex;
+        ps.hitFlash = 0.42;
+
+        if (ps.completedPulses >= ps.requiredPulses) {
+          // Sequence complete -> Activate solenoid & unlock connected pin-lock
+          ps.active = false;
+          ps.completionBurst = 0.9;
+          sol.activated = true;
+          sol.energized = true;
+          sol.aligned = true;
+          sol.plungerOffset = 1;
+          sol.feedback = {
+            type: "activated",
+            text: `${sol.id} SEQUENCE COMPLETE!`,
+            timer: 2.5
+          };
+          this.audio.playCue("solenoid");
+
+          const unlockedCount = this._syncConnectedPinLocks(runtimeLevel);
+          if (unlockedCount > 0) {
+            this.audio.playCue("tumbler");
+          }
+
+          return { handled: true, outcome: "activated", target: sol, unlockedCount };
+        }
+
+        sol.feedback = {
+          type: "aligned",
+          text: `PULSE ${ps.completedPulses}/${ps.requiredPulses} ✓`,
+          timer: 0.75
+        };
+        this.audio.playCue("aligned");
+        return { handled: true, outcome: "pulse_hit", target: sol };
+      }
+
+      // Incorrect timing feedback -> reset pulse progress fairly with fresh lead-in
+      const movingRight = ((ps.timer / ps.beatPeriod) % 2) <= 1;
+      const isEarly = movingRight ? ps.cursorPos < 0.5 : ps.cursorPos > 0.5;
+      ps.missFlash = 0.48;
+      ps.completedPulses = 0;
+      ps.lastHitSweep = -1;
+      ps.timer = 0;
+      ps.cursorPos = 0;
+      sol.feedback = {
+        type: "misaligned",
+        text: `${isEarly ? "TOO EARLY" : "TOO LATE"} · Sequence Reset`,
+        timer: 1.25
+      };
+      this.audio.playCue("misaligned");
+      return { handled: true, outcome: "pulse_miss", target: sol };
     }
 
     _syncConnectedPinLocks(runtimeLevel) {
@@ -2129,11 +2325,53 @@
     }
 
     update(runtimeLevel, dt) {
+      const player = runtimeLevel.player;
+      const px = player.x + player.w * 0.5;
+      const py = player.y + player.h * 0.5;
+
       for (const sol of runtimeLevel.solenoids) {
         if (sol.feedback && sol.feedback.timer > 0) {
           sol.feedback.timer = Math.max(0, sol.feedback.timer - dt);
           if (sol.feedback.timer === 0) {
             sol.feedback = null;
+          }
+        }
+
+        const ps = sol.pulseSession;
+        if (!ps) continue;
+
+        ps.hitFlash = Math.max(0, ps.hitFlash - dt);
+        ps.missFlash = Math.max(0, ps.missFlash - dt);
+        ps.completionBurst = Math.max(0, ps.completionBurst - dt);
+
+        if (ps.active && !sol.activated) {
+          const dist = Math.hypot(sol.x + 24 - px, sol.y + 15 - py);
+          if (dist > this.interactRange + 36) {
+            ps.active = false;
+            ps.completedPulses = 0;
+            ps.timer = 0;
+            ps.cursorPos = 0;
+            ps.lastHitSweep = -1;
+            continue;
+          }
+
+          ps.timer += dt;
+          const phase = (ps.timer / ps.beatPeriod) % 2;
+          ps.cursorPos = phase <= 1 ? phase : 2 - phase;
+
+          const currentSweep = Math.floor(ps.timer / ps.beatPeriod);
+          if (ps.completedPulses > 0 && currentSweep > ps.lastHitSweep + 1) {
+            ps.missFlash = 0.48;
+            ps.completedPulses = 0;
+            ps.lastHitSweep = -1;
+            ps.timer = 0;
+            ps.cursorPos = 0;
+            sol.feedback = {
+              type: "misaligned",
+              text: "MISSED BEAT · Sequence Reset",
+              timer: 1.25
+            };
+            this.audio.playCue("misaligned");
           }
         }
       }
@@ -2142,10 +2380,7 @@
         return false;
       }
 
-      const player = runtimeLevel.player;
       const gate = runtimeLevel.blueprint.exitGate;
-      const px = player.x + player.w * 0.5;
-      const py = player.y + player.h * 0.5;
       return Math.abs(px - gate.x) <= 40 && py >= gate.y && py <= gate.y + 88;
     }
   }
