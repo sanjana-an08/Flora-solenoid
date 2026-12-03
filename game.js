@@ -612,98 +612,144 @@
       {
         id: 5,
         wingCode: "Wing 05",
-        name: "Ivy Pendulum Gallery",
-        floraSpecies: "Silverleaf Ivy",
-        initialContamination: 34,
+        name: "Rhythm Flower Lab",
+        floraSpecies: "Harmonic Bellflower",
+        initialContamination: 22,
+        bgMotif: "rhythmLab",
         palette: {
-          skyTop: "#0c1f1c",
-          skyBottom: "#1e453e",
-          sunbeam: "rgba(216, 243, 220, 0.11)",
-          glassTint: "rgba(163, 217, 185, 0.20)",
+          skyTop: "#0e1628",
+          skyBottom: "#1b4348",
+          sunbeam: "rgba(218, 178, 255, 0.10)",
+          glassTint: "rgba(163, 217, 210, 0.20)",
           vineColor: "#52b788"
         },
-        spawn: { x: 130, y: 350 },
-        exitGate: { x: 1125, y: 350 },
+        spawn: { x: 115, y: 360 },
+        exitGate: { x: 1155, y: 310 },
+        sporeAnchors: [
+          { x: 585, y: 350, rx: 68, ry: 38, driftX: 60, driftY: 20, speed: 0.52 },
+          { x: 890, y: 325, rx: 66, ry: 38, driftX: 48, driftY: 22, speed: 0.56 }
+        ],
         platformLayout: {
-          landingStart: { x: 56, y: 410, w: 200, h: 28, material: "metal" },
+          landingStart: { x: 56, y: 420, w: 195, h: 28, material: "metal" },
           segments: [
-            { kind: "elevated", x: 268, y: 455, w: 72, h: 22, material: "glass", unstable: true },
-            { kind: "elevated", x: 350, y: 500, w: 165, h: 22, material: "glass" },
-            { kind: "elevated", x: 522, y: 530, w: 60, h: 22, material: "glass", unstable: true },
-            { kind: "stable", x: 590, y: 560, w: 165, h: 24, material: "planter" },
-            { kind: "elevated", x: 790, y: 490, w: 160, h: 22, material: "glass" },
-            { kind: "elevated", x: 958, y: 460, w: 62, h: 22, material: "glass", unstable: true }
+            { kind: "elevated", x: 270, y: 465, w: 72, h: 22, material: "glass", unstable: true },
+            { kind: "stable", x: 358, y: 500, w: 175, h: 24, material: "metal" },
+            { kind: "elevated", x: 545, y: 535, w: 68, h: 22, material: "glass", unstable: true },
+            { kind: "stable", x: 625, y: 560, w: 190, h: 26, material: "planter" },
+            { kind: "elevated", x: 765, y: 440, w: 170, h: 24, material: "glass" },
+            { kind: "elevated", x: 948, y: 415, w: 68, h: 22, material: "glass", unstable: true }
           ],
-          landingExit: { x: 1025, y: 430, w: 199, h: 28, material: "metal" }
+          landingExit: { x: 1028, y: 390, w: 196, h: 30, material: "planter" }
         },
         vines: [
-          { x: 290, y: 22, length: 300, phase: 0.3, blossoms: 4, planter: true },
-          { x: 520, y: 20, length: 340, phase: 1.7, blossoms: 5, planter: false },
-          { x: 750, y: 20, length: 310, phase: 2.9, blossoms: 4, planter: true },
-          { x: 960, y: 24, length: 260, phase: 0.9, blossoms: 3, planter: false }
+          { x: 290, y: 22, length: 240, phase: 0.3, blossoms: 4, planter: true },
+          { x: 520, y: 20, length: 270, phase: 1.7, blossoms: 5, planter: false },
+          { x: 750, y: 20, length: 230, phase: 2.9, blossoms: 4, planter: true },
+          { x: 960, y: 24, length: 200, phase: 0.9, blossoms: 3, planter: false }
         ],
         solenoids: [
-          { x: 405, y: 464, currentDir: "up", targetDir: "right", targetLockId: "LOCK-05A", energized: false, label: "SOL-E1" },
-          { x: 860, y: 454, currentDir: "left", targetDir: "right", targetLockId: "LOCK-05B", energized: false, label: "SOL-E2" }
+          {
+            x: 390,
+            y: 464,
+            currentDir: "up",
+            targetDir: "right",
+            targetLockId: "LOCK-05A",
+            energized: false,
+            label: "SOL-E1",
+            pulsePattern: { requiredPulses: 3, beatPeriod: 1.08, windowHalf: 0.165, patternLabel: "3-Beat Waltz" }
+          },
+          {
+            x: 655,
+            y: 524,
+            currentDir: "left",
+            targetDir: "right",
+            targetLockId: "LOCK-05B",
+            energized: false,
+            label: "SOL-E2",
+            pulsePattern: { requiredPulses: 4, beatPeriod: 0.96, windowHalf: 0.155, patternLabel: "4-Beat Cascade" }
+          },
+          {
+            x: 825,
+            y: 404,
+            currentDir: "down",
+            targetDir: "right",
+            targetLockId: "LOCK-05C",
+            energized: false,
+            label: "SOL-E3",
+            pulsePattern: { requiredPulses: 5, beatPeriod: 1.02, windowHalf: 0.155, patternLabel: "5-Beat Bloom" }
+          }
         ],
         pinLocks: [
-          { x: 635, y: 498, pins: 2, activated: false, label: "LOCK-05A" },
-          { x: 1065, y: 368, pins: 3, activated: false, label: "LOCK-05B" }
+          { x: 472, y: 438, pins: 2, activated: false, label: "LOCK-05A" },
+          { x: 748, y: 498, pins: 3, activated: false, label: "LOCK-05B" },
+          { x: 1042, y: 328, pins: 4, activated: false, label: "LOCK-05C" }
         ],
-        gauges: [{ x: 225, y: 372 }],
+        gauges: [{ x: 215, y: 382 }, { x: 785, y: 402 }],
         floraProps: [
-          { x: 180, y: 375, kind: "pressed", hue: "#95d5b2" },
-          { x: 605, y: 525, kind: "fern", hue: "#52b788" },
-          { x: 695, y: 525, kind: "bloom", hue: "#f6bd60" }
+          { x: 155, y: 385, kind: "pressed", hue: "#c77dff" },
+          { x: 635, y: 525, kind: "fern", hue: "#52b788" },
+          { x: 795, y: 525, kind: "bloom", hue: "#f6bd60" },
+          { x: 1110, y: 355, kind: "bloom", hue: "#c77dff" }
         ]
       },
       {
         id: 6,
         wingCode: "Wing 06",
-        name: "Copper-Root Conservatory",
+        name: "Twin Solenoid Vault",
         floraSpecies: "Copperbell Lotus",
-        initialContamination: 39,
+        initialContamination: 26,
+        bgMotif: "twinVault",
         palette: {
-          skyTop: "#1a1c19",
-          skyBottom: "#2f4034",
-          sunbeam: "rgba(231, 156, 110, 0.12)",
+          skyTop: "#1c1311",
+          skyBottom: "#363c2a",
+          sunbeam: "rgba(244, 162, 97, 0.13)",
           glassTint: "rgba(229, 203, 168, 0.17)",
           vineColor: "#4f772d"
         },
-        spawn: { x: 120, y: 560 },
-        exitGate: { x: 1135, y: 550 },
+        spawn: { x: 640, y: 550 },
+        exitGate: { x: 640, y: 195 },
+        sporeAnchors: [
+          { x: 275, y: 445, rx: 74, ry: 42, driftX: 48, driftY: 22, speed: 0.64 },
+          { x: 1005, y: 445, rx: 74, ry: 42, driftX: 48, driftY: 22, speed: 0.64 },
+          { x: 640, y: 360, rx: 72, ry: 40, driftX: 62, driftY: 18, speed: 0.7 }
+        ],
         platformLayout: {
-          landingStart: { x: 56, y: 620, w: 215, h: 38, material: "metal" },
+          landingStart: { x: 525, y: 610, w: 230, h: 34, material: "metal" },
           segments: [
-            { kind: "elevated", x: 282, y: 595, w: 72, h: 22, material: "glass", unstable: true },
-            { kind: "stable", x: 365, y: 570, w: 185, h: 24, material: "metal" },
-            { kind: "elevated", x: 555, y: 530, w: 58, h: 22, material: "glass", unstable: true },
-            { kind: "elevated", x: 618, y: 490, w: 165, h: 24, material: "glass" },
-            { kind: "elevated", x: 785, y: 530, w: 52, h: 22, material: "glass", unstable: true },
-            { kind: "stable", x: 840, y: 570, w: 135, h: 24, material: "metal" },
-            { kind: "elevated", x: 980, y: 600, w: 52, h: 22, material: "glass", unstable: true }
+            // Alpha Network (Left Vault Wing)
+            { kind: "elevated", x: 405, y: 575, w: 80, h: 22, material: "glass", unstable: true },
+            { kind: "stable", x: 145, y: 540, w: 225, h: 24, material: "metal" },
+            { kind: "elevated", x: 70, y: 445, w: 72, h: 22, material: "glass", unstable: true },
+            { kind: "elevated", x: 170, y: 365, w: 220, h: 24, material: "glass" },
+            // Beta Network (Right Vault Wing)
+            { kind: "elevated", x: 795, y: 575, w: 80, h: 22, material: "glass", unstable: true },
+            { kind: "stable", x: 910, y: 540, w: 225, h: 24, material: "metal" },
+            { kind: "elevated", x: 1138, y: 445, w: 72, h: 22, material: "glass", unstable: true },
+            { kind: "elevated", x: 890, y: 365, w: 220, h: 24, material: "glass" }
           ],
-          landingExit: { x: 1038, y: 630, w: 186, h: 38, material: "planter" }
+          landingExit: { x: 505, y: 275, w: 270, h: 32, material: "planter" }
         },
         vines: [
-          { x: 220, y: 24, length: 240, phase: 1.1, blossoms: 3, planter: true },
-          { x: 690, y: 22, length: 260, phase: 2.2, blossoms: 4, planter: false },
-          { x: 960, y: 24, length: 230, phase: 0.6, blossoms: 3, planter: true }
+          { x: 190, y: 24, length: 220, phase: 1.1, blossoms: 3, planter: true },
+          { x: 640, y: 22, length: 140, phase: 2.2, blossoms: 4, planter: false },
+          { x: 1090, y: 24, length: 220, phase: 0.6, blossoms: 3, planter: true }
         ],
         solenoids: [
-          { x: 420, y: 534, currentDir: "left", targetDir: "right", targetLockId: "LOCK-06A", energized: false, label: "SOL-F1" },
-          { x: 675, y: 454, currentDir: "up", targetDir: "left", targetLockId: "LOCK-06A", energized: false, label: "SOL-F2" },
-          { x: 890, y: 534, currentDir: "up", targetDir: "right", targetLockId: "LOCK-06B", energized: false, label: "SOL-F3" }
+          { x: 190, y: 504, currentDir: "left", targetDir: "right", targetLockId: "LOCK-06A", energized: false, label: "SOL-F1" },
+          { x: 255, y: 329, currentDir: "up", targetDir: "down", targetLockId: "LOCK-06A", energized: false, label: "SOL-F2" },
+          { x: 1045, y: 504, currentDir: "right", targetDir: "left", targetLockId: "LOCK-06B", energized: false, label: "SOL-F3" },
+          { x: 975, y: 329, currentDir: "up", targetDir: "down", targetLockId: "LOCK-06B", energized: false, label: "SOL-F4" }
         ],
         pinLocks: [
-          { x: 510, y: 508, pins: 3, activated: false, label: "LOCK-06A" },
-          { x: 1085, y: 568, pins: 4, activated: false, label: "LOCK-06B" }
+          { x: 295, y: 478, pins: 3, activated: false, label: "LOCK-06A" },
+          { x: 935, y: 478, pins: 4, activated: false, label: "LOCK-06B" }
         ],
-        gauges: [{ x: 375, y: 532 }, { x: 845, y: 532 }],
+        gauges: [{ x: 162, y: 502 }, { x: 1112, y: 502 }],
         floraProps: [
-          { x: 190, y: 585, kind: "bloom", hue: "#e76f51" },
-          { x: 635, y: 455, kind: "pressed", hue: "#f4a261" },
-          { x: 1175, y: 595, kind: "fern", hue: "#74c69d" }
+          { x: 560, y: 575, kind: "bloom", hue: "#e76f51" },
+          { x: 720, y: 575, kind: "pressed", hue: "#f4a261" },
+          { x: 545, y: 240, kind: "fern", hue: "#74c69d" },
+          { x: 735, y: 240, kind: "bloom", hue: "#e9c46a" }
         ]
       },
       {
@@ -997,6 +1043,50 @@
           ctx.beginPath();
           ctx.ellipse(x + 48 + blade * 16, H - 18, 22, 68, blade * 0.28, Math.PI, 0);
           ctx.fill();
+        }
+      }
+
+      // Unique wing architectural motifs
+      if (level.bgMotif === "rhythmLab") {
+        // Harmonic sine wave arcs & hanging glass bell-jars
+        ctx.strokeStyle = "rgba(199, 125, 255, 0.16)";
+        ctx.lineWidth = 2;
+        for (let row = 0; row < 2; row += 1) {
+          ctx.beginPath();
+          for (let x = 40; x <= W - 40; x += 24) {
+            const y = 175 + row * 70 + Math.sin(x * 0.015 + row * 1.4) * 26;
+            if (x === 40) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+        ctx.fillStyle = "rgba(199, 125, 255, 0.07)";
+        for (let bx = 220; bx <= 1060; bx += 280) {
+          ctx.beginPath();
+          ctx.arc(bx, 180, 34, Math.PI, 0);
+          ctx.lineTo(bx + 34, 240);
+          ctx.lineTo(bx - 34, 240);
+          ctx.closePath();
+          ctx.fill();
+        }
+      } else if (level.bgMotif === "twinVault") {
+        // Twin giant brass vault-door gear silhouettes
+        ctx.strokeStyle = "rgba(231, 156, 110, 0.14)";
+        ctx.lineWidth = 3;
+        for (const vx of [275, 1005]) {
+          ctx.beginPath();
+          ctx.arc(vx, 390, 125, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(vx, 390, 82, 0, Math.PI * 2);
+          ctx.stroke();
+          for (let g = 0; g < 8; g += 1) {
+            const ga = (g / 8) * Math.PI * 2;
+            ctx.beginPath();
+            ctx.moveTo(vx + Math.cos(ga) * 82, 390 + Math.sin(ga) * 82);
+            ctx.lineTo(vx + Math.cos(ga) * 134, 390 + Math.sin(ga) * 134);
+            ctx.stroke();
+          }
         }
       }
 
@@ -1664,7 +1754,11 @@
         ctx.fillStyle = "#edf7f1";
         ctx.font = "600 9.5px ui-monospace, SFMono-Regular, Consolas, monospace";
         ctx.textAlign = "center";
-        ctx.fillText("[E] / Click on Green Zone", cx, pipY - 10);
+        ctx.fillText(
+          ps.patternLabel ? `${ps.patternLabel} · [E]/Click` : "[E] / Click on Green Zone",
+          cx,
+          pipY - 10
+        );
       }
 
       // Feedback banner (aligned / misaligned / pulse hit / miss / completion)
@@ -1693,8 +1787,9 @@
         ctx.fillText(sol.feedback.text, cx, by + 13.5);
       } else if (isNearby && !sol.activated && !isPulseActive) {
         // Interaction prompt when player approaches a solenoid
+        const pulseDesc = ps && ps.patternLabel ? ps.patternLabel : `${ps ? ps.requiredPulses : 2} Beats`;
         const promptText = sol.aligned
-          ? `[E] / Click · Start Pulse (${ps ? ps.requiredPulses : 2} Beats)`
+          ? `[E] / Click · Start ${pulseDesc}`
           : `[E] / Click · Align (${dirArrows[sol.currentDir]} → ${dirArrows[sol.targetDir]})`;
 
         ctx.font = "600 10.5px ui-monospace, SFMono-Regular, Consolas, monospace";
@@ -2391,7 +2486,8 @@
       const freshSolenoids = blueprint.solenoids.map((sol, index) => {
         const currentDir = sol.currentDir || "up";
         const targetDir = sol.targetDir || "right";
-        const pulseCfg = SolenoidSystem.getPulseConfig(blueprint.id);
+        const basePulseCfg = SolenoidSystem.getPulseConfig(blueprint.id);
+        const pulseCfg = sol.pulsePattern ? { ...basePulseCfg, ...sol.pulsePattern } : basePulseCfg;
         return {
           ...sol,
           id: sol.label || `SOL-${blueprint.id}-${index + 1}`,
@@ -2411,6 +2507,7 @@
             requiredPulses: pulseCfg.requiredPulses,
             beatPeriod: pulseCfg.beatPeriod,
             windowHalf: pulseCfg.windowHalf,
+            patternLabel: pulseCfg.patternLabel || null,
             timer: 0,
             cursorPos: 0,
             lastHitSweep: -1,
