@@ -223,10 +223,157 @@
   }
 
   /* -------------------------------------------------------------------------
-   * 5. Level Registry (Modular 8-Level Conservatory Wing Definitions)
+   * 5. Reusable Platform Generation & Collision System
+   * ---------------------------------------------------------------------- */
+  class PlatformSystem {
+    static createPlatform(spec, index = 0) {
+      const kind = spec.kind || "stable";
+      const defaultHeights = { landing: 36, stable: 24, elevated: 22 };
+      const defaultMaterials = { landing: "planter", stable: "metal", elevated: "glass" };
+
+      return {
+        id: spec.id || `PLAT-${index + 1}`,
+        kind,
+        material: spec.material || defaultMaterials[kind] || "metal",
+        x: spec.x,
+        y: spec.y,
+        w: spec.w,
+        h: spec.h || defaultHeights[kind] || 24,
+        solid: spec.solid !== false
+      };
+    }
+
+    static buildLayout(layoutConfig) {
+      const raw = [];
+      if (layoutConfig.landingStart) {
+        raw.push({ ...layoutConfig.landingStart, kind: "landing" });
+      }
+      if (Array.isArray(layoutConfig.segments)) {
+        for (const seg of layoutConfig.segments) {
+          raw.push(seg);
+        }
+      }
+      if (layoutConfig.landingExit) {
+        raw.push({ ...layoutConfig.landingExit, kind: "landing" });
+      }
+
+      const platforms = raw.map((spec, idx) => PlatformSystem.createPlatform(spec, idx));
+      const sorted = [...platforms].sort((a, b) => a.x - b.x);
+      const gaps = [];
+      for (let i = 0; i < sorted.length - 1; i += 1) {
+        const currentEnd = sorted[i].x + sorted[i].w;
+        const nextStart = sorted[i + 1].x;
+        if (nextStart > currentEnd) {
+          gaps.push({
+            fromX: currentEnd,
+            toX: nextStart,
+            width: nextStart - currentEnd
+          });
+        }
+      }
+
+      return { platforms, gaps };
+    }
+
+    getActivePlatforms(runtimeLevel) {
+      const collapsed = new Set(
+        (runtimeLevel.unstableTiles || [])
+          .filter((tile) => tile.status === "collapsed")
+          .map((tile) => tile.platformIndex)
+      );
+      return runtimeLevel.blueprint.platforms.filter(
+        (plat, index) => plat.solid !== false && !collapsed.has(index)
+      );
+    }
+
+    overlaps(ax, ay, aw, ah, bx, by, bw, bh) {
+      return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+    }
+
+    resolveHorizontal(entity, platforms, bounds) {
+      let collided = false;
+
+      if (entity.x < bounds.leftWall) {
+        entity.x = bounds.leftWall;
+        entity.vx = 0;
+        collided = true;
+      } else if (entity.x + entity.w > bounds.rightWall) {
+        entity.x = bounds.rightWall - entity.w;
+        entity.vx = 0;
+        collided = true;
+      }
+
+      for (const plat of platforms) {
+        if (this.overlaps(entity.x, entity.y, entity.w, entity.h, plat.x, plat.y, plat.w, plat.h)) {
+          if (entity.vx > 0) {
+            entity.x = plat.x - entity.w;
+            entity.vx = 0;
+            collided = true;
+          } else if (entity.vx < 0) {
+            entity.x = plat.x + plat.w;
+            entity.vx = 0;
+            collided = true;
+          }
+        }
+      }
+
+      return collided;
+    }
+
+    resolveVertical(entity, platforms, bounds, prevBottom) {
+      let grounded = false;
+      let landedPlatform = null;
+
+      if (entity.y < bounds.ceiling) {
+        entity.y = bounds.ceiling;
+        entity.vy = 0;
+      }
+
+      if (entity.y + entity.h >= bounds.floor) {
+        entity.y = bounds.floor - entity.h;
+        entity.vy = 0;
+        grounded = true;
+      }
+
+      for (const plat of platforms) {
+        if (this.overlaps(entity.x, entity.y, entity.w, entity.h, plat.x, plat.y, plat.w, plat.h)) {
+          if (entity.vy >= 0 && prevBottom <= plat.y + 18) {
+            entity.y = plat.y - entity.h;
+            entity.vy = 0;
+            grounded = true;
+            landedPlatform = plat;
+          } else if (entity.vy < 0) {
+            entity.y = plat.y + plat.h;
+            entity.vy = 0;
+          } else if (entity.vy >= 0) {
+            entity.y = plat.y - entity.h;
+            entity.vy = 0;
+            grounded = true;
+            landedPlatform = plat;
+          }
+        }
+      }
+
+      entity.grounded = grounded;
+      return { grounded, landedPlatform };
+    }
+
+    verifyLevelSolenoids(level) {
+      return level.solenoids.every((sol) => {
+        const sx = sol.x + 24;
+        const sy = sol.y + 30;
+        return level.platforms.some(
+          (p) => sx >= p.x - 16 && sx <= p.x + p.w + 16 && Math.abs(sy - p.y) <= 20
+        );
+      });
+    }
+  }
+
+  /* -------------------------------------------------------------------------
+   * 6. Level Registry (Modular 8-Level Conservatory Wing Configurations)
    * ---------------------------------------------------------------------- */
   function createWingLevels() {
-    return [
+    const rawWings = [
       {
         id: 1,
         wingCode: "Wing 01",
@@ -242,12 +389,14 @@
         },
         spawn: { x: 140, y: 540 },
         exitGate: { x: 1125, y: 470 },
-        platforms: [
-          { x: 56, y: 600, w: 360, h: 38, material: "planter" },
-          { x: 470, y: 550, w: 230, h: 24, material: "glass" },
-          { x: 750, y: 500, w: 205, h: 24, material: "metal" },
-          { x: 990, y: 550, w: 234, h: 38, material: "planter" }
-        ],
+        platformLayout: {
+          landingStart: { x: 56, y: 600, w: 360, h: 38, material: "planter" },
+          segments: [
+            { kind: "elevated", x: 470, y: 550, w: 230, h: 24, material: "glass" },
+            { kind: "stable", x: 750, y: 500, w: 205, h: 24, material: "metal" }
+          ],
+          landingExit: { x: 990, y: 550, w: 234, h: 38, material: "planter" }
+        },
         vines: [
           { x: 190, y: 38, length: 215, phase: 0.2, blossoms: 3, planter: true },
           { x: 640, y: 24, length: 260, phase: 1.4, blossoms: 4, planter: false },
@@ -279,12 +428,14 @@
         },
         spawn: { x: 125, y: 560 },
         exitGate: { x: 1135, y: 290 },
-        platforms: [
-          { x: 56, y: 620, w: 290, h: 38, material: "planter" },
-          { x: 380, y: 530, w: 210, h: 24, material: "glass" },
-          { x: 640, y: 440, w: 210, h: 24, material: "metal" },
-          { x: 900, y: 370, w: 318, h: 28, material: "glass" }
-        ],
+        platformLayout: {
+          landingStart: { x: 56, y: 620, w: 290, h: 38, material: "planter" },
+          segments: [
+            { kind: "elevated", x: 380, y: 530, w: 210, h: 24, material: "glass" },
+            { kind: "stable", x: 640, y: 440, w: 210, h: 24, material: "metal" }
+          ],
+          landingExit: { x: 900, y: 370, w: 318, h: 28, material: "glass" }
+        },
         vines: [
           { x: 160, y: 34, length: 240, phase: 0.7, blossoms: 3, planter: true },
           { x: 490, y: 24, length: 290, phase: 1.9, blossoms: 4, planter: false },
@@ -318,26 +469,28 @@
         },
         spawn: { x: 130, y: 540 },
         exitGate: { x: 1125, y: 520 },
-        platforms: [
-          { x: 56, y: 600, w: 300, h: 38, material: "metal" },
-          { x: 410, y: 470, w: 195, h: 24, material: "glass" },
-          { x: 650, y: 380, w: 220, h: 24, material: "glass" },
-          { x: 920, y: 600, w: 304, h: 38, material: "planter" }
-        ],
+        platformLayout: {
+          landingStart: { x: 56, y: 600, w: 300, h: 38, material: "metal" },
+          segments: [
+            { kind: "elevated", x: 410, y: 485, w: 195, h: 24, material: "glass" },
+            { kind: "elevated", x: 650, y: 390, w: 220, h: 24, material: "glass" }
+          ],
+          landingExit: { x: 920, y: 600, w: 304, h: 38, material: "planter" }
+        },
         vines: [
           { x: 310, y: 28, length: 200, phase: 0.5, blossoms: 3, planter: false },
           { x: 760, y: 24, length: 240, phase: 1.5, blossoms: 5, planter: true },
           { x: 1090, y: 32, length: 190, phase: 3.1, blossoms: 2, planter: false }
         ],
-        solenoids: [{ x: 735, y: 344, orientation: "right", energized: true, label: "SOL-C1" }],
+        solenoids: [{ x: 735, y: 354, orientation: "right", energized: true, label: "SOL-C1" }],
         pinLocks: [
-          { x: 495, y: 408, pins: 2, activated: false, label: "LOCK-03A" },
+          { x: 495, y: 423, pins: 2, activated: false, label: "LOCK-03A" },
           { x: 1015, y: 538, pins: 3, activated: false, label: "LOCK-03B" }
         ],
         gauges: [{ x: 280, y: 562 }],
         floraProps: [
           { x: 195, y: 565, kind: "pressed", hue: "#e76f51" },
-          { x: 695, y: 345, kind: "pressed", hue: "#e9c46a" },
+          { x: 695, y: 355, kind: "pressed", hue: "#e9c46a" },
           { x: 965, y: 565, kind: "bloom", hue: "#e76f51" },
           { x: 1165, y: 565, kind: "fern", hue: "#52b788" }
         ]
@@ -357,14 +510,16 @@
         },
         spawn: { x: 140, y: 560 },
         exitGate: { x: 1110, y: 230 },
-        platforms: [
-          { x: 66, y: 620, w: 260, h: 36, material: "planter" },
-          { x: 360, y: 540, w: 185, h: 22, material: "metal" },
-          { x: 600, y: 450, w: 200, h: 22, material: "glass" },
-          { x: 340, y: 340, w: 190, h: 22, material: "glass" },
-          { x: 640, y: 270, w: 220, h: 22, material: "metal" },
-          { x: 940, y: 310, w: 274, h: 30, material: "planter" }
-        ],
+        platformLayout: {
+          landingStart: { x: 66, y: 620, w: 260, h: 36, material: "planter" },
+          segments: [
+            { kind: "stable", x: 360, y: 540, w: 185, h: 22, material: "metal" },
+            { kind: "elevated", x: 600, y: 450, w: 200, h: 22, material: "glass" },
+            { kind: "elevated", x: 340, y: 340, w: 190, h: 22, material: "glass" },
+            { kind: "stable", x: 640, y: 270, w: 220, h: 22, material: "metal" }
+          ],
+          landingExit: { x: 940, y: 310, w: 274, h: 30, material: "planter" }
+        },
         vines: [
           { x: 250, y: 30, length: 225, phase: 1.0, blossoms: 4, planter: true },
           { x: 560, y: 22, length: 195, phase: 2.1, blossoms: 3, planter: false },
@@ -397,13 +552,15 @@
         },
         spawn: { x: 130, y: 350 },
         exitGate: { x: 1125, y: 350 },
-        platforms: [
-          { x: 56, y: 410, w: 224, h: 28, material: "metal" },
-          { x: 340, y: 500, w: 185, h: 22, material: "glass" },
-          { x: 570, y: 560, w: 175, h: 24, material: "planter" },
-          { x: 790, y: 490, w: 185, h: 22, material: "glass" },
-          { x: 1010, y: 430, w: 214, h: 28, material: "metal" }
-        ],
+        platformLayout: {
+          landingStart: { x: 56, y: 410, w: 224, h: 28, material: "metal" },
+          segments: [
+            { kind: "elevated", x: 340, y: 500, w: 185, h: 22, material: "glass" },
+            { kind: "stable", x: 570, y: 560, w: 175, h: 24, material: "planter" },
+            { kind: "elevated", x: 790, y: 490, w: 185, h: 22, material: "glass" }
+          ],
+          landingExit: { x: 1010, y: 430, w: 214, h: 28, material: "metal" }
+        },
         vines: [
           { x: 290, y: 22, length: 300, phase: 0.3, blossoms: 4, planter: true },
           { x: 520, y: 20, length: 340, phase: 1.7, blossoms: 5, planter: false },
@@ -440,13 +597,15 @@
         },
         spawn: { x: 120, y: 560 },
         exitGate: { x: 1135, y: 550 },
-        platforms: [
-          { x: 56, y: 620, w: 244, h: 38, material: "metal" },
-          { x: 350, y: 570, w: 200, h: 24, material: "metal" },
-          { x: 600, y: 490, w: 190, h: 24, material: "glass" },
-          { x: 820, y: 570, w: 180, h: 24, material: "metal" },
-          { x: 1030, y: 630, w: 194, h: 38, material: "planter" }
-        ],
+        platformLayout: {
+          landingStart: { x: 56, y: 620, w: 244, h: 38, material: "metal" },
+          segments: [
+            { kind: "stable", x: 350, y: 570, w: 200, h: 24, material: "metal" },
+            { kind: "elevated", x: 600, y: 490, w: 190, h: 24, material: "glass" },
+            { kind: "stable", x: 820, y: 570, w: 180, h: 24, material: "metal" }
+          ],
+          landingExit: { x: 1030, y: 630, w: 194, h: 38, material: "planter" }
+        },
         vines: [
           { x: 220, y: 24, length: 240, phase: 1.1, blossoms: 3, planter: true },
           { x: 690, y: 22, length: 260, phase: 2.2, blossoms: 4, planter: false },
@@ -482,32 +641,36 @@
           vineColor: "#52b788"
         },
         spawn: { x: 140, y: 560 },
-        exitGate: { x: 640, y: 175 },
-        platforms: [
-          { x: 76, y: 620, w: 260, h: 36, material: "planter" },
-          { x: 944, y: 620, w: 260, h: 36, material: "planter" },
-          { x: 370, y: 520, w: 185, h: 22, material: "glass" },
-          { x: 725, y: 520, w: 185, h: 22, material: "glass" },
-          { x: 520, y: 390, w: 240, h: 22, material: "metal" },
-          { x: 510, y: 255, w: 260, h: 26, material: "glass" }
-        ],
+        exitGate: { x: 640, y: 185 },
+        platformLayout: {
+          landingStart: { x: 76, y: 620, w: 260, h: 36, material: "planter" },
+          segments: [
+            { kind: "elevated", x: 360, y: 520, w: 185, h: 22, material: "glass" },
+            { kind: "elevated", x: 735, y: 520, w: 185, h: 22, material: "glass" },
+            { kind: "landing", x: 944, y: 620, w: 260, h: 36, material: "planter" },
+            { kind: "stable", x: 490, y: 390, w: 300, h: 22, material: "metal" },
+            { kind: "elevated", x: 330, y: 315, w: 145, h: 22, material: "glass" },
+            { kind: "elevated", x: 805, y: 315, w: 145, h: 22, material: "glass" }
+          ],
+          landingExit: { x: 530, y: 265, w: 220, h: 26, material: "glass" }
+        },
         vines: [
           { x: 260, y: 34, length: 210, phase: 0.4, blossoms: 3, planter: true },
           { x: 640, y: 20, length: 135, phase: 1.6, blossoms: 5, planter: false },
           { x: 1020, y: 34, length: 210, phase: 2.7, blossoms: 3, planter: true }
         ],
         solenoids: [
-          { x: 440, y: 484, orientation: "up", energized: true, label: "SOL-G1" },
-          { x: 795, y: 484, orientation: "up", energized: true, label: "SOL-G2" },
-          { x: 620, y: 354, orientation: "up", energized: false, label: "SOL-G3" }
+          { x: 430, y: 484, orientation: "up", energized: true, label: "SOL-G1" },
+          { x: 805, y: 484, orientation: "up", energized: true, label: "SOL-G2" },
+          { x: 616, y: 354, orientation: "up", energized: false, label: "SOL-G3" }
         ],
-        pinLocks: [{ x: 565, y: 193, pins: 4, activated: false, label: "LOCK-07" }],
+        pinLocks: [{ x: 565, y: 203, pins: 4, activated: false, label: "LOCK-07" }],
         gauges: [{ x: 550, y: 352 }],
         floraProps: [
           { x: 200, y: 585, kind: "bloom", hue: "#ffd166" },
           { x: 270, y: 585, kind: "fern", hue: "#52b788" },
           { x: 1080, y: 585, kind: "bloom", hue: "#ffd166" },
-          { x: 705, y: 220, kind: "pressed", hue: "#f4a261" }
+          { x: 705, y: 230, kind: "pressed", hue: "#f4a261" }
         ]
       },
       {
@@ -525,13 +688,15 @@
         },
         spawn: { x: 120, y: 560 },
         exitGate: { x: 1135, y: 210 },
-        platforms: [
-          { x: 56, y: 620, w: 230, h: 38, material: "metal" },
-          { x: 325, y: 540, w: 175, h: 22, material: "glass" },
-          { x: 540, y: 460, w: 190, h: 22, material: "metal" },
-          { x: 770, y: 380, w: 190, h: 22, material: "glass" },
-          { x: 1000, y: 290, w: 224, h: 30, material: "planter" }
-        ],
+        platformLayout: {
+          landingStart: { x: 56, y: 620, w: 230, h: 38, material: "metal" },
+          segments: [
+            { kind: "elevated", x: 325, y: 540, w: 175, h: 22, material: "glass" },
+            { kind: "stable", x: 540, y: 460, w: 190, h: 22, material: "metal" },
+            { kind: "elevated", x: 770, y: 380, w: 190, h: 22, material: "glass" }
+          ],
+          landingExit: { x: 1000, y: 290, w: 224, h: 30, material: "planter" }
+        },
         vines: [
           { x: 190, y: 24, length: 245, phase: 0.2, blossoms: 4, planter: true },
           { x: 460, y: 20, length: 270, phase: 1.3, blossoms: 5, planter: false },
@@ -557,10 +722,20 @@
         ]
       }
     ];
+
+    return rawWings.map((wing) => {
+      const generated = PlatformSystem.buildLayout(wing.platformLayout);
+      return {
+        ...wing,
+        platforms: generated.platforms,
+        gaps: generated.gaps
+      };
+    });
   }
 
   class LevelRegistry {
-    constructor() {
+    constructor(platformSystem) {
+      this.platformSystem = platformSystem || new PlatformSystem();
       this.levels = createWingLevels();
     }
 
@@ -579,10 +754,12 @@
           typeof lvl.id === "number" &&
           typeof lvl.name === "string" &&
           Array.isArray(lvl.platforms) &&
+          lvl.platforms.length > 0 &&
           Array.isArray(lvl.solenoids) &&
           Array.isArray(lvl.pinLocks) &&
           lvl.spawn &&
-          lvl.exitGate
+          lvl.exitGate &&
+          this.platformSystem.verifyLevelSolenoids(lvl)
       );
       return validCount && allValid;
     }
@@ -925,11 +1102,18 @@
             return;
           }
 
+          ctx.fillStyle = "rgba(4, 12, 9, 0.35)";
+          ctx.fillRect(p.x + 4, p.y + p.h, p.w - 8, 5);
+
           ctx.fillStyle = glassTint;
           ctx.fillRect(p.x, p.y, p.w, p.h);
           ctx.strokeStyle = tileState && tileState.status === "cracking" ? "#f4a261" : "#b7e4c7";
           ctx.lineWidth = 2;
           ctx.strokeRect(p.x, p.y, p.w, p.h);
+
+          // Crisp top footing rim for clear elevated visibility
+          ctx.fillStyle = "rgba(216, 243, 220, 0.85)";
+          ctx.fillRect(p.x + 8, p.y, p.w - 16, 2.5);
 
           // Brass end-caps & specular sheen
           ctx.fillStyle = "#cfa255";
@@ -939,16 +1123,22 @@
           ctx.strokeStyle = "rgba(255, 255, 255, 0.28)";
           ctx.lineWidth = 1.5;
           ctx.beginPath();
-          ctx.moveTo(p.x + 20, p.y + 4);
+          ctx.moveTo(p.x + 20, p.y + 5);
           ctx.lineTo(p.x + 44, p.y + p.h - 4);
           ctx.stroke();
         } else if (p.material === "metal") {
+          ctx.fillStyle = "rgba(4, 12, 9, 0.42)";
+          ctx.fillRect(p.x + 4, p.y + p.h, p.w - 8, 6);
+
           const metalGrad = ctx.createLinearGradient(p.x, p.y, p.x, p.y + p.h);
           metalGrad.addColorStop(0, "#d4a359");
           metalGrad.addColorStop(0.45, "#8b6331");
           metalGrad.addColorStop(1, "#4e371b");
           ctx.fillStyle = metalGrad;
           ctx.fillRect(p.x, p.y, p.w, p.h);
+
+          ctx.fillStyle = "#fff3b0";
+          ctx.fillRect(p.x + 2, p.y, p.w - 4, 2);
 
           // Mechanical truss notches & rivets
           ctx.strokeStyle = "#f3d27d";
@@ -962,16 +1152,26 @@
             ctx.fill();
           }
         } else {
-          // Botanical soil planter bed with moss cap & brass frame
+          // Botanical soil planter bed / landing area with moss cap & brass frame
+          ctx.fillStyle = "rgba(4, 12, 9, 0.45)";
+          ctx.fillRect(p.x + 4, p.y + p.h, p.w - 8, 6);
+
           ctx.fillStyle = "#263830";
           ctx.fillRect(p.x, p.y, p.w, p.h);
           ctx.fillStyle = "#40916c";
           ctx.fillRect(p.x, p.y, p.w, 8);
-          ctx.fillStyle = "#74c69d";
+          ctx.fillStyle = "#95d5b2";
           ctx.fillRect(p.x, p.y, p.w, 3);
           ctx.strokeStyle = "#cfa255";
           ctx.lineWidth = 2;
           ctx.strokeRect(p.x, p.y, p.w, p.h);
+        }
+
+        // Landing pad corner bollards
+        if (p.kind === "landing") {
+          ctx.fillStyle = "#e9c46a";
+          ctx.fillRect(p.x + 2, p.y - 6, 5, 6);
+          ctx.fillRect(p.x + p.w - 7, p.y - 6, 5, 6);
         }
       });
       ctx.restore();
@@ -1487,8 +1687,9 @@
    * 8. Player Controller (Smooth Easy-Difficulty Movement, Jump & Collisions)
    * ---------------------------------------------------------------------- */
   class PlayerController {
-    constructor(audioManager) {
+    constructor(audioManager, platformSystem) {
       this.audio = audioManager;
+      this.platformSystem = platformSystem || new PlatformSystem();
       this.bounds = Object.freeze({
         leftWall: 36,
         rightWall: GAME_CONFIG.LOGICAL_WIDTH - 36,
@@ -1512,19 +1713,6 @@
     _moveToward(current, target, maxDelta) {
       if (Math.abs(target - current) <= maxDelta) return target;
       return current + Math.sign(target - current) * maxDelta;
-    }
-
-    _aabbOverlaps(ax, ay, aw, ah, bx, by, bw, bh) {
-      return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
-    }
-
-    _getSolidPlatforms(runtimeLevel) {
-      const collapsed = new Set(
-        (runtimeLevel.unstableTiles || [])
-          .filter((tile) => tile.status === "collapsed")
-          .map((tile) => tile.platformIndex)
-      );
-      return runtimeLevel.blueprint.platforms.filter((_, index) => !collapsed.has(index));
     }
 
     update(runtimeLevel, input, dt) {
@@ -1574,58 +1762,17 @@
       // 3. Gravity
       player.vy = Math.min(p.maxFallSpeed, player.vy + p.gravity * dt);
 
-      const solids = this._getSolidPlatforms(runtimeLevel);
+      const solids = this.platformSystem.getActivePlatforms(runtimeLevel);
 
       // 4. Horizontal movement + wall & solid platform collision
       player.x += player.vx * dt;
-      if (player.x < b.leftWall) {
-        player.x = b.leftWall;
-        player.vx = 0;
-      } else if (player.x + player.w > b.rightWall) {
-        player.x = b.rightWall - player.w;
-        player.vx = 0;
-      }
-
-      for (const plat of solids) {
-        if (this._aabbOverlaps(player.x, player.y, player.w, player.h, plat.x, plat.y, plat.w, plat.h)) {
-          if (player.vx > 0) {
-            player.x = plat.x - player.w;
-            player.vx = 0;
-          } else if (player.vx < 0) {
-            player.x = plat.x + plat.w;
-            player.vx = 0;
-          }
-        }
-      }
+      this.platformSystem.resolveHorizontal(player, solids, b);
 
       // 5. Vertical movement + ground detection & solid platform collision
       const wasGrounded = player.grounded;
-      player.grounded = false;
+      const prevBottom = player.y + player.h;
       player.y += player.vy * dt;
-
-      if (player.y < b.ceiling) {
-        player.y = b.ceiling;
-        player.vy = 0;
-      }
-
-      if (player.y + player.h >= b.floor) {
-        player.y = b.floor - player.h;
-        player.vy = 0;
-        player.grounded = true;
-      }
-
-      for (const plat of solids) {
-        if (this._aabbOverlaps(player.x, player.y, player.w, player.h, plat.x, plat.y, plat.w, plat.h)) {
-          if (player.vy >= 0) {
-            player.y = plat.y - player.h;
-            player.vy = 0;
-            player.grounded = true;
-          } else {
-            player.y = plat.y + plat.h;
-            player.vy = 0;
-          }
-        }
-      }
+      this.platformSystem.resolveVertical(player, solids, b, prevBottom);
 
       if (!wasGrounded && player.grounded) {
         player.landingSquash = 0.14;
@@ -1721,9 +1868,10 @@
 
       this.assets = new AssetManager();
       this.audio = new AudioManager();
-      this.levels = new LevelRegistry();
+      this.platformSystem = new PlatformSystem();
+      this.levels = new LevelRegistry(this.platformSystem);
       this.stateManager = new GameStateManager(this.levels);
-      this.playerController = new PlayerController(this.audio);
+      this.playerController = new PlayerController(this.audio, this.platformSystem);
       this.renderer = new ConservatoryRenderer(
         this.canvas,
         this.stageWrapper,
@@ -2074,6 +2222,8 @@
     global.PressedFloraSolenoid = {
       engine,
       stateManager: engine.stateManager,
+      platformSystem: engine.platformSystem,
+      playerController: engine.playerController,
       config: GAME_CONFIG
     };
     engine.init();
