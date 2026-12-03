@@ -1,8 +1,8 @@
 /**
  * Pressed-Flora Solenoid
- * Modular 2D HTML5 Canvas foundation supporting 8 botanical conservatory levels.
- * Full gameplay mechanics (physics, collision, solenoid actuation, lock-picking)
- * are intentionally deferred to subsequent milestones.
+ * Modular 2D HTML5 Canvas foundation supporting 8 botanical conservatory wings.
+ * Renders the conservatory architecture, flora, metal/glass platforms,
+ * solenoid machines, pin-lock stations, and HUD telemetry with responsive scaling.
  */
 (function (global) {
   "use strict";
@@ -14,6 +14,7 @@
     TITLE: "Pressed-Flora Solenoid",
     LOGICAL_WIDTH: 1280,
     LOGICAL_HEIGHT: 720,
+    ASPECT_RATIO: 16 / 9,
     FIXED_DT: 1 / 60,
     MAX_FRAME_DT: 0.1,
     TOTAL_LEVELS: 8,
@@ -40,8 +41,7 @@
     }
 
     preloadAll() {
-      const loaders = this.manifest.map((entry) => this._loadImage(entry.key, entry.src));
-      return Promise.all(loaders);
+      return Promise.all(this.manifest.map((entry) => this._loadImage(entry.key, entry.src)));
     }
 
     _loadImage(key, src) {
@@ -51,10 +51,7 @@
           this.images.set(key, img);
           resolve({ key, ok: true });
         };
-        img.onerror = () => {
-          // Non-fatal fallback: procedural Canvas vector rendering covers missing sprites.
-          resolve({ key, ok: false });
-        };
+        img.onerror = () => resolve({ key, ok: false });
         img.src = src;
       });
     }
@@ -140,11 +137,6 @@
       global.addEventListener("keyup", this._handleKeyUp);
     }
 
-    detach() {
-      global.removeEventListener("keydown", this._handleKeyDown);
-      global.removeEventListener("keyup", this._handleKeyUp);
-    }
-
     _handleKeyDown(event) {
       this.keysDown.add(event.code);
 
@@ -174,324 +166,331 @@
     return [
       {
         id: 1,
-        wingCode: "WING 01",
+        wingCode: "Wing 01",
         name: "Atrium of First Sprouts",
-        subtitle: "Sunlit glass terraces & starter brass solenoid bridge",
         floraSpecies: "Pressed Snowdrop",
+        initialContamination: 12,
         palette: {
-          skyTop: "#0e2820",
+          skyTop: "#0c261e",
           skyBottom: "#1d4a3a",
-          sunbeam: "rgba(244, 219, 147, 0.10)",
-          glassTint: "rgba(183, 228, 199, 0.20)",
-          vineColor: "#40916c",
-          flowerHue: "#f4a261"
+          sunbeam: "rgba(244, 219, 147, 0.11)",
+          glassTint: "rgba(183, 228, 199, 0.18)",
+          vineColor: "#40916c"
         },
         spawn: { x: 140, y: 540 },
-        exitGate: { x: 1120, y: 470 },
+        exitGate: { x: 1125, y: 470 },
         platforms: [
-          { x: 60, y: 600, w: 360, h: 36, material: "planter" },
+          { x: 56, y: 600, w: 360, h: 38, material: "planter" },
           { x: 470, y: 550, w: 230, h: 24, material: "glass" },
-          { x: 750, y: 500, w: 200, h: 24, material: "brass" },
-          { x: 990, y: 550, w: 230, h: 36, material: "planter" }
+          { x: 750, y: 500, w: 205, h: 24, material: "metal" },
+          { x: 990, y: 550, w: 234, h: 38, material: "planter" }
         ],
         vines: [
-          { x: 210, y: 30, length: 210, phase: 0.2, blossoms: 3 },
-          { x: 640, y: 20, length: 260, phase: 1.4, blossoms: 4 },
-          { x: 980, y: 35, length: 185, phase: 2.3, blossoms: 2 }
+          { x: 190, y: 38, length: 215, phase: 0.2, blossoms: 3, planter: true },
+          { x: 640, y: 24, length: 260, phase: 1.4, blossoms: 4, planter: false },
+          { x: 980, y: 40, length: 190, phase: 2.3, blossoms: 2, planter: true }
         ],
-        solenoids: [{ x: 555, y: 514, orientation: "up", stroke: 42, energized: false }],
-        pinLocks: [{ x: 1055, y: 492, pins: 1, locked: true }],
+        solenoids: [{ x: 555, y: 514, orientation: "up", energized: true, label: "SOL-A1" }],
+        pinLocks: [{ x: 1055, y: 488, pins: 1, activated: false, label: "LOCK-01" }],
+        gauges: [{ x: 84, y: 495 }, { x: 845, y: 462 }],
         floraProps: [
-          { x: 110, y: 562, kind: "bloom", hue: "#e9c46a" },
-          { x: 350, y: 562, kind: "pressed", hue: "#f4a261" },
-          { x: 850, y: 462, kind: "bloom", hue: "#e76f51" }
+          { x: 102, y: 565, kind: "fern", hue: "#52b788" },
+          { x: 245, y: 565, kind: "bloom", hue: "#e9c46a" },
+          { x: 355, y: 565, kind: "pressed", hue: "#f4a261" },
+          { x: 810, y: 465, kind: "bloom", hue: "#e76f51" },
+          { x: 1170, y: 515, kind: "fern", hue: "#74c69d" }
         ]
       },
       {
         id: 2,
-        wingCode: "WING 02",
+        wingCode: "Wing 02",
         name: "Fernery Coilway",
-        subtitle: "Suspended fern walkways & twin spring-return solenoids",
         floraSpecies: "Maidenhair Frond",
+        initialContamination: 18,
         palette: {
           skyTop: "#0a221d",
           skyBottom: "#173d33",
           sunbeam: "rgba(183, 228, 199, 0.11)",
-          glassTint: "rgba(149, 213, 178, 0.20)",
-          vineColor: "#2d6a4f",
-          flowerHue: "#e9c46a"
+          glassTint: "rgba(149, 213, 178, 0.19)",
+          vineColor: "#2d6a4f"
         },
         spawn: { x: 125, y: 560 },
         exitGate: { x: 1135, y: 290 },
         platforms: [
-          { x: 60, y: 620, w: 290, h: 36, material: "planter" },
+          { x: 56, y: 620, w: 290, h: 38, material: "planter" },
           { x: 380, y: 530, w: 210, h: 24, material: "glass" },
-          { x: 640, y: 440, w: 210, h: 24, material: "brass" },
-          { x: 900, y: 370, w: 310, h: 28, material: "glass" }
+          { x: 640, y: 440, w: 210, h: 24, material: "metal" },
+          { x: 900, y: 370, w: 318, h: 28, material: "glass" }
         ],
         vines: [
-          { x: 160, y: 20, length: 240, phase: 0.7, blossoms: 3 },
-          { x: 490, y: 25, length: 290, phase: 1.9, blossoms: 4 },
-          { x: 830, y: 20, length: 220, phase: 2.8, blossoms: 3 }
+          { x: 160, y: 34, length: 240, phase: 0.7, blossoms: 3, planter: true },
+          { x: 490, y: 24, length: 290, phase: 1.9, blossoms: 4, planter: false },
+          { x: 830, y: 32, length: 220, phase: 2.8, blossoms: 3, planter: true }
         ],
         solenoids: [
-          { x: 465, y: 494, orientation: "up", stroke: 46, energized: true },
-          { x: 725, y: 404, orientation: "up", stroke: 46, energized: false }
+          { x: 465, y: 494, orientation: "up", energized: true, label: "SOL-B1" },
+          { x: 725, y: 404, orientation: "up", energized: false, label: "SOL-B2" }
         ],
-        pinLocks: [{ x: 1030, y: 312, pins: 2, locked: true }],
+        pinLocks: [{ x: 1030, y: 308, pins: 2, activated: false, label: "LOCK-02" }],
+        gauges: [{ x: 685, y: 402 }],
         floraProps: [
-          { x: 250, y: 582, kind: "bloom", hue: "#95d5b2" },
-          { x: 550, y: 492, kind: "pressed", hue: "#e9c46a" },
-          { x: 960, y: 332, kind: "bloom", hue: "#f4a261" }
+          { x: 250, y: 585, kind: "bloom", hue: "#95d5b2" },
+          { x: 305, y: 585, kind: "fern", hue: "#40916c" },
+          { x: 550, y: 495, kind: "pressed", hue: "#e9c46a" },
+          { x: 955, y: 335, kind: "bloom", hue: "#f4a261" }
         ]
       },
       {
         id: 3,
-        wingCode: "WING 03",
+        wingCode: "Wing 03",
         name: "Herbarium Pin-Vault",
-        subtitle: "Pressed-flora specimen frames guarding a dual-tumbler lock",
         floraSpecies: "Crimson Camellia",
+        initialContamination: 24,
         palette: {
           skyTop: "#132226",
           skyBottom: "#24423b",
           sunbeam: "rgba(233, 196, 106, 0.12)",
-          glassTint: "rgba(216, 243, 220, 0.18)",
-          vineColor: "#52b788",
-          flowerHue: "#e76f51"
+          glassTint: "rgba(216, 243, 220, 0.17)",
+          vineColor: "#52b788"
         },
         spawn: { x: 130, y: 540 },
-        exitGate: { x: 1120, y: 520 },
+        exitGate: { x: 1125, y: 520 },
         platforms: [
-          { x: 60, y: 600, w: 300, h: 36, material: "brass" },
-          { x: 410, y: 470, w: 190, h: 24, material: "glass" },
+          { x: 56, y: 600, w: 300, h: 38, material: "metal" },
+          { x: 410, y: 470, w: 195, h: 24, material: "glass" },
           { x: 650, y: 380, w: 220, h: 24, material: "glass" },
-          { x: 920, y: 600, w: 300, h: 36, material: "planter" }
+          { x: 920, y: 600, w: 304, h: 38, material: "planter" }
         ],
         vines: [
-          { x: 310, y: 20, length: 200, phase: 0.5, blossoms: 3 },
-          { x: 760, y: 15, length: 240, phase: 1.5, blossoms: 5 },
-          { x: 1090, y: 25, length: 190, phase: 3.1, blossoms: 2 }
+          { x: 310, y: 28, length: 200, phase: 0.5, blossoms: 3, planter: false },
+          { x: 760, y: 24, length: 240, phase: 1.5, blossoms: 5, planter: true },
+          { x: 1090, y: 32, length: 190, phase: 3.1, blossoms: 2, planter: false }
         ],
-        solenoids: [{ x: 735, y: 344, orientation: "right", stroke: 40, energized: false }],
+        solenoids: [{ x: 735, y: 344, orientation: "right", energized: true, label: "SOL-C1" }],
         pinLocks: [
-          { x: 495, y: 412, pins: 2, locked: true },
-          { x: 1015, y: 542, pins: 3, locked: true }
+          { x: 495, y: 408, pins: 2, activated: false, label: "LOCK-03A" },
+          { x: 1015, y: 538, pins: 3, activated: false, label: "LOCK-03B" }
         ],
+        gauges: [{ x: 280, y: 562 }],
         floraProps: [
-          { x: 190, y: 562, kind: "pressed", hue: "#e76f51" },
-          { x: 700, y: 342, kind: "pressed", hue: "#e9c46a" },
-          { x: 970, y: 562, kind: "bloom", hue: "#e76f51" }
+          { x: 195, y: 565, kind: "pressed", hue: "#e76f51" },
+          { x: 695, y: 345, kind: "pressed", hue: "#e9c46a" },
+          { x: 965, y: 565, kind: "bloom", hue: "#e76f51" },
+          { x: 1165, y: 565, kind: "fern", hue: "#52b788" }
         ]
       },
       {
         id: 4,
-        wingCode: "WING 04",
+        wingCode: "Wing 04",
         name: "Orchid Mezzanine",
-        subtitle: "Multi-tier glass catwalks & alternating electromagnetic lifts",
         floraSpecies: "Velvet Slipper Orchid",
+        initialContamination: 29,
         palette: {
           skyTop: "#151f2b",
           skyBottom: "#254441",
           sunbeam: "rgba(244, 162, 97, 0.11)",
-          glassTint: "rgba(199, 232, 224, 0.20)",
-          vineColor: "#40916c",
-          flowerHue: "#f28482"
+          glassTint: "rgba(199, 232, 224, 0.19)",
+          vineColor: "#40916c"
         },
         spawn: { x: 140, y: 560 },
         exitGate: { x: 1110, y: 230 },
         platforms: [
-          { x: 70, y: 620, w: 260, h: 34, material: "planter" },
-          { x: 360, y: 540, w: 180, h: 22, material: "brass" },
+          { x: 66, y: 620, w: 260, h: 36, material: "planter" },
+          { x: 360, y: 540, w: 185, h: 22, material: "metal" },
           { x: 600, y: 450, w: 200, h: 22, material: "glass" },
           { x: 340, y: 340, w: 190, h: 22, material: "glass" },
-          { x: 640, y: 270, w: 220, h: 22, material: "brass" },
-          { x: 940, y: 310, w: 260, h: 30, material: "planter" }
+          { x: 640, y: 270, w: 220, h: 22, material: "metal" },
+          { x: 940, y: 310, w: 274, h: 30, material: "planter" }
         ],
         vines: [
-          { x: 250, y: 25, length: 225, phase: 1.0, blossoms: 4 },
-          { x: 560, y: 18, length: 195, phase: 2.1, blossoms: 3 },
-          { x: 890, y: 22, length: 245, phase: 0.4, blossoms: 4 }
+          { x: 250, y: 30, length: 225, phase: 1.0, blossoms: 4, planter: true },
+          { x: 560, y: 22, length: 195, phase: 2.1, blossoms: 3, planter: false },
+          { x: 890, y: 28, length: 245, phase: 0.4, blossoms: 4, planter: true }
         ],
         solenoids: [
-          { x: 430, y: 504, orientation: "up", stroke: 44, energized: true },
-          { x: 710, y: 234, orientation: "right", stroke: 44, energized: false }
+          { x: 430, y: 504, orientation: "up", energized: true, label: "SOL-D1" },
+          { x: 710, y: 234, orientation: "right", energized: false, label: "SOL-D2" }
         ],
-        pinLocks: [{ x: 1020, y: 252, pins: 3, locked: true }],
+        pinLocks: [{ x: 1020, y: 248, pins: 3, activated: false, label: "LOCK-04" }],
+        gauges: [{ x: 392, y: 502 }, { x: 668, y: 232 }],
         floraProps: [
-          { x: 180, y: 582, kind: "bloom", hue: "#f28482" },
-          { x: 420, y: 302, kind: "pressed", hue: "#e9c46a" },
-          { x: 980, y: 272, kind: "bloom", hue: "#f6bd60" }
+          { x: 205, y: 585, kind: "bloom", hue: "#f28482" },
+          { x: 420, y: 305, kind: "pressed", hue: "#e9c46a" },
+          { x: 980, y: 275, kind: "bloom", hue: "#f6bd60" }
         ]
       },
       {
         id: 5,
-        wingCode: "WING 05",
+        wingCode: "Wing 05",
         name: "Ivy Pendulum Gallery",
-        subtitle: "Vine-draped iron rafters & synchronized pin-lock tumblers",
         floraSpecies: "Silverleaf Ivy",
+        initialContamination: 34,
         palette: {
           skyTop: "#0c1f1c",
           skyBottom: "#1e453e",
           sunbeam: "rgba(216, 243, 220, 0.11)",
-          glassTint: "rgba(163, 217, 185, 0.21)",
-          vineColor: "#52b788",
-          flowerHue: "#f6bd60"
+          glassTint: "rgba(163, 217, 185, 0.20)",
+          vineColor: "#52b788"
         },
         spawn: { x: 130, y: 350 },
-        exitGate: { x: 1120, y: 350 },
+        exitGate: { x: 1125, y: 350 },
         platforms: [
-          { x: 60, y: 410, w: 220, h: 28, material: "brass" },
-          { x: 340, y: 500, w: 180, h: 22, material: "glass" },
-          { x: 570, y: 560, w: 170, h: 22, material: "planter" },
-          { x: 790, y: 490, w: 180, h: 22, material: "glass" },
-          { x: 1010, y: 430, w: 210, h: 28, material: "brass" }
+          { x: 56, y: 410, w: 224, h: 28, material: "metal" },
+          { x: 340, y: 500, w: 185, h: 22, material: "glass" },
+          { x: 570, y: 560, w: 175, h: 24, material: "planter" },
+          { x: 790, y: 490, w: 185, h: 22, material: "glass" },
+          { x: 1010, y: 430, w: 214, h: 28, material: "metal" }
         ],
         vines: [
-          { x: 290, y: 15, length: 300, phase: 0.3, blossoms: 4 },
-          { x: 520, y: 15, length: 340, phase: 1.7, blossoms: 5 },
-          { x: 750, y: 15, length: 310, phase: 2.9, blossoms: 4 },
-          { x: 960, y: 15, length: 260, phase: 0.9, blossoms: 3 }
+          { x: 290, y: 22, length: 300, phase: 0.3, blossoms: 4, planter: true },
+          { x: 520, y: 20, length: 340, phase: 1.7, blossoms: 5, planter: false },
+          { x: 750, y: 20, length: 310, phase: 2.9, blossoms: 4, planter: true },
+          { x: 960, y: 24, length: 260, phase: 0.9, blossoms: 3, planter: false }
         ],
         solenoids: [
-          { x: 405, y: 464, orientation: "up", stroke: 40, energized: false },
-          { x: 860, y: 454, orientation: "up", stroke: 40, energized: true }
+          { x: 405, y: 464, orientation: "up", energized: false, label: "SOL-E1" },
+          { x: 860, y: 454, orientation: "up", energized: true, label: "SOL-E2" }
         ],
         pinLocks: [
-          { x: 635, y: 502, pins: 2, locked: true },
-          { x: 1065, y: 372, pins: 3, locked: true }
+          { x: 635, y: 498, pins: 2, activated: false, label: "LOCK-05A" },
+          { x: 1065, y: 368, pins: 3, activated: false, label: "LOCK-05B" }
         ],
+        gauges: [{ x: 225, y: 372 }],
         floraProps: [
-          { x: 140, y: 372, kind: "pressed", hue: "#95d5b2" },
-          { x: 660, y: 522, kind: "bloom", hue: "#f6bd60" }
+          { x: 180, y: 375, kind: "pressed", hue: "#95d5b2" },
+          { x: 605, y: 525, kind: "fern", hue: "#52b788" },
+          { x: 695, y: 525, kind: "bloom", hue: "#f6bd60" }
         ]
       },
       {
         id: 6,
-        wingCode: "WING 06",
+        wingCode: "Wing 06",
         name: "Copper-Root Conservatory",
-        subtitle: "Sub-floor coil conduits & magnetic latch relays",
         floraSpecies: "Copperbell Lotus",
+        initialContamination: 39,
         palette: {
           skyTop: "#1a1c19",
           skyBottom: "#2f4034",
           sunbeam: "rgba(231, 156, 110, 0.12)",
-          glassTint: "rgba(229, 203, 168, 0.18)",
-          vineColor: "#4f772d",
-          flowerHue: "#e76f51"
+          glassTint: "rgba(229, 203, 168, 0.17)",
+          vineColor: "#4f772d"
         },
         spawn: { x: 120, y: 560 },
-        exitGate: { x: 1130, y: 550 },
+        exitGate: { x: 1135, y: 550 },
         platforms: [
-          { x: 60, y: 620, w: 240, h: 36, material: "brass" },
-          { x: 350, y: 570, w: 200, h: 24, material: "brass" },
+          { x: 56, y: 620, w: 244, h: 38, material: "metal" },
+          { x: 350, y: 570, w: 200, h: 24, material: "metal" },
           { x: 600, y: 490, w: 190, h: 24, material: "glass" },
-          { x: 820, y: 570, w: 180, h: 24, material: "brass" },
-          { x: 1030, y: 630, w: 190, h: 36, material: "planter" }
+          { x: 820, y: 570, w: 180, h: 24, material: "metal" },
+          { x: 1030, y: 630, w: 194, h: 38, material: "planter" }
         ],
         vines: [
-          { x: 220, y: 20, length: 240, phase: 1.1, blossoms: 3 },
-          { x: 690, y: 20, length: 260, phase: 2.2, blossoms: 4 },
-          { x: 960, y: 20, length: 230, phase: 0.6, blossoms: 3 }
+          { x: 220, y: 24, length: 240, phase: 1.1, blossoms: 3, planter: true },
+          { x: 690, y: 22, length: 260, phase: 2.2, blossoms: 4, planter: false },
+          { x: 960, y: 24, length: 230, phase: 0.6, blossoms: 3, planter: true }
         ],
         solenoids: [
-          { x: 420, y: 534, orientation: "right", stroke: 46, energized: true },
-          { x: 675, y: 454, orientation: "up", stroke: 46, energized: false },
-          { x: 890, y: 534, orientation: "left", stroke: 46, energized: true }
+          { x: 420, y: 534, orientation: "right", energized: true, label: "SOL-F1" },
+          { x: 675, y: 454, orientation: "up", energized: false, label: "SOL-F2" },
+          { x: 890, y: 534, orientation: "left", energized: true, label: "SOL-F3" }
         ],
         pinLocks: [
-          { x: 510, y: 512, pins: 3, locked: true },
-          { x: 1090, y: 572, pins: 4, locked: true }
+          { x: 510, y: 508, pins: 3, activated: false, label: "LOCK-06A" },
+          { x: 1085, y: 568, pins: 4, activated: false, label: "LOCK-06B" }
         ],
+        gauges: [{ x: 375, y: 532 }, { x: 845, y: 532 }],
         floraProps: [
-          { x: 190, y: 582, kind: "bloom", hue: "#e76f51" },
-          { x: 640, y: 452, kind: "pressed", hue: "#f4a261" },
-          { x: 1170, y: 592, kind: "bloom", hue: "#e9c46a" }
+          { x: 190, y: 585, kind: "bloom", hue: "#e76f51" },
+          { x: 635, y: 455, kind: "pressed", hue: "#f4a261" },
+          { x: 1175, y: 595, kind: "fern", hue: "#74c69d" }
         ]
       },
       {
         id: 7,
-        wingCode: "WING 07",
+        wingCode: "Wing 07",
         name: "Sun-Dome Rotunda",
-        subtitle: "Curved glass ribs, vertical solenoid catapults & 4-pin master lock",
         floraSpecies: "Golden Helianthus",
+        initialContamination: 43,
         palette: {
           skyTop: "#142725",
           skyBottom: "#2a5649",
           sunbeam: "rgba(255, 224, 130, 0.14)",
-          glassTint: "rgba(216, 243, 220, 0.22)",
-          vineColor: "#52b788",
-          flowerHue: "#ffd166"
+          glassTint: "rgba(216, 243, 220, 0.20)",
+          vineColor: "#52b788"
         },
         spawn: { x: 140, y: 560 },
         exitGate: { x: 640, y: 175 },
         platforms: [
-          { x: 80, y: 620, w: 260, h: 34, material: "planter" },
-          { x: 940, y: 620, w: 260, h: 34, material: "planter" },
-          { x: 370, y: 520, w: 180, h: 22, material: "glass" },
-          { x: 730, y: 520, w: 180, h: 22, material: "glass" },
-          { x: 520, y: 390, w: 240, h: 22, material: "brass" },
+          { x: 76, y: 620, w: 260, h: 36, material: "planter" },
+          { x: 944, y: 620, w: 260, h: 36, material: "planter" },
+          { x: 370, y: 520, w: 185, h: 22, material: "glass" },
+          { x: 725, y: 520, w: 185, h: 22, material: "glass" },
+          { x: 520, y: 390, w: 240, h: 22, material: "metal" },
           { x: 510, y: 255, w: 260, h: 26, material: "glass" }
         ],
         vines: [
-          { x: 260, y: 30, length: 210, phase: 0.4, blossoms: 3 },
-          { x: 640, y: 15, length: 140, phase: 1.6, blossoms: 5 },
-          { x: 1020, y: 30, length: 210, phase: 2.7, blossoms: 3 }
+          { x: 260, y: 34, length: 210, phase: 0.4, blossoms: 3, planter: true },
+          { x: 640, y: 20, length: 135, phase: 1.6, blossoms: 5, planter: false },
+          { x: 1020, y: 34, length: 210, phase: 2.7, blossoms: 3, planter: true }
         ],
         solenoids: [
-          { x: 440, y: 484, orientation: "up", stroke: 48, energized: true },
-          { x: 800, y: 484, orientation: "up", stroke: 48, energized: true },
-          { x: 620, y: 354, orientation: "up", stroke: 48, energized: false }
+          { x: 440, y: 484, orientation: "up", energized: true, label: "SOL-G1" },
+          { x: 795, y: 484, orientation: "up", energized: true, label: "SOL-G2" },
+          { x: 620, y: 354, orientation: "up", energized: false, label: "SOL-G3" }
         ],
-        pinLocks: [{ x: 565, y: 197, pins: 4, locked: true }],
+        pinLocks: [{ x: 565, y: 193, pins: 4, activated: false, label: "LOCK-07" }],
+        gauges: [{ x: 550, y: 352 }],
         floraProps: [
-          { x: 190, y: 582, kind: "bloom", hue: "#ffd166" },
-          { x: 1080, y: 582, kind: "bloom", hue: "#ffd166" },
-          { x: 700, y: 217, kind: "pressed", hue: "#f4a261" }
+          { x: 200, y: 585, kind: "bloom", hue: "#ffd166" },
+          { x: 270, y: 585, kind: "fern", hue: "#52b788" },
+          { x: 1080, y: 585, kind: "bloom", hue: "#ffd166" },
+          { x: 705, y: 220, kind: "pressed", hue: "#f4a261" }
         ]
       },
       {
         id: 8,
-        wingCode: "WING 08",
+        wingCode: "Wing 08",
         name: "Grand Pressed-Flora Core",
-        subtitle: "Apex clockwork conservatory uniting chained solenoids & master pin-locks",
         floraSpecies: "Conservatory Crown Rose",
+        initialContamination: 48,
         palette: {
           skyTop: "#0e1922",
           skyBottom: "#234b44",
           sunbeam: "rgba(233, 196, 106, 0.15)",
-          glassTint: "rgba(216, 243, 220, 0.24)",
-          vineColor: "#74c69d",
-          flowerHue: "#ef476f"
+          glassTint: "rgba(216, 243, 220, 0.22)",
+          vineColor: "#74c69d"
         },
         spawn: { x: 120, y: 560 },
         exitGate: { x: 1135, y: 210 },
         platforms: [
-          { x: 55, y: 620, w: 230, h: 36, material: "brass" },
-          { x: 325, y: 540, w: 170, h: 22, material: "glass" },
-          { x: 540, y: 460, w: 185, h: 22, material: "brass" },
-          { x: 770, y: 380, w: 185, h: 22, material: "glass" },
-          { x: 1000, y: 290, w: 225, h: 30, material: "planter" }
+          { x: 56, y: 620, w: 230, h: 38, material: "metal" },
+          { x: 325, y: 540, w: 175, h: 22, material: "glass" },
+          { x: 540, y: 460, w: 190, h: 22, material: "metal" },
+          { x: 770, y: 380, w: 190, h: 22, material: "glass" },
+          { x: 1000, y: 290, w: 224, h: 30, material: "planter" }
         ],
         vines: [
-          { x: 190, y: 18, length: 245, phase: 0.2, blossoms: 4 },
-          { x: 460, y: 15, length: 270, phase: 1.3, blossoms: 5 },
-          { x: 740, y: 15, length: 230, phase: 2.5, blossoms: 4 },
-          { x: 960, y: 18, length: 180, phase: 3.4, blossoms: 3 }
+          { x: 190, y: 24, length: 245, phase: 0.2, blossoms: 4, planter: true },
+          { x: 460, y: 20, length: 270, phase: 1.3, blossoms: 5, planter: false },
+          { x: 740, y: 20, length: 230, phase: 2.5, blossoms: 4, planter: true },
+          { x: 960, y: 24, length: 180, phase: 3.4, blossoms: 3, planter: false }
         ],
         solenoids: [
-          { x: 390, y: 504, orientation: "up", stroke: 46, energized: true },
-          { x: 615, y: 424, orientation: "right", stroke: 46, energized: false },
-          { x: 840, y: 344, orientation: "up", stroke: 46, energized: true }
+          { x: 390, y: 504, orientation: "up", energized: true, label: "SOL-H1" },
+          { x: 615, y: 424, orientation: "right", energized: false, label: "SOL-H2" },
+          { x: 840, y: 344, orientation: "up", energized: true, label: "SOL-H3" }
         ],
         pinLocks: [
-          { x: 465, y: 482, pins: 3, locked: true },
-          { x: 690, y: 402, pins: 4, locked: true },
-          { x: 1065, y: 232, pins: 5, locked: true }
+          { x: 465, y: 478, pins: 3, activated: false, label: "LOCK-08A" },
+          { x: 690, y: 398, pins: 4, activated: false, label: "LOCK-08B" },
+          { x: 1065, y: 228, pins: 5, activated: false, label: "LOCK-08C" }
         ],
+        gauges: [{ x: 240, y: 582 }, { x: 575, y: 422 }],
         floraProps: [
-          { x: 175, y: 582, kind: "pressed", hue: "#ef476f" },
-          { x: 580, y: 422, kind: "bloom", hue: "#e9c46a" },
-          { x: 1040, y: 252, kind: "bloom", hue: "#ef476f" }
+          { x: 175, y: 585, kind: "pressed", hue: "#ef476f" },
+          { x: 580, y: 425, kind: "bloom", hue: "#e9c46a" },
+          { x: 1035, y: 255, kind: "bloom", hue: "#ef476f" },
+          { x: 1185, y: 255, kind: "fern", hue: "#74c69d" }
         ]
       }
     ];
@@ -530,11 +529,16 @@
    * 6. Canvas Renderer (Botanical Glass Conservatory Rendering Pipeline)
    * ---------------------------------------------------------------------- */
   class ConservatoryRenderer {
-    constructor(canvas, assetManager) {
+    constructor(canvas, stageWrapper, glassFrame, assetManager) {
       this.canvas = canvas;
+      this.stageWrapper = stageWrapper;
+      this.glassFrame = glassFrame;
       this.ctx = canvas.getContext("2d");
       this.assets = assetManager;
-      this.motes = this._createPollenMotes(42);
+      this.motes = this._createPollenMotes(48);
+      this.displayWidth = GAME_CONFIG.LOGICAL_WIDTH;
+      this.displayHeight = GAME_CONFIG.LOGICAL_HEIGHT;
+      this.dpr = 1;
       this.resize();
     }
 
@@ -553,15 +557,40 @@
     }
 
     resize() {
-      const dpr = Math.min(global.devicePixelRatio || 1, 2);
-      const targetW = Math.round(GAME_CONFIG.LOGICAL_WIDTH * dpr);
-      const targetH = Math.round(GAME_CONFIG.LOGICAL_HEIGHT * dpr);
+      const availW = Math.max(320, this.stageWrapper.clientWidth);
+      const availH = Math.max(180, this.stageWrapper.clientHeight);
 
-      if (this.canvas.width !== targetW || this.canvas.height !== targetH) {
-        this.canvas.width = targetW;
-        this.canvas.height = targetH;
+      let fitW = availW;
+      let fitH = fitW / GAME_CONFIG.ASPECT_RATIO;
+      if (fitH > availH) {
+        fitH = availH;
+        fitW = fitH * GAME_CONFIG.ASPECT_RATIO;
       }
-      this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      fitW = Math.floor(fitW);
+      fitH = Math.floor(fitH);
+
+      this.glassFrame.style.width = `${fitW}px`;
+      this.glassFrame.style.height = `${fitH}px`;
+
+      const dpr = Math.min(global.devicePixelRatio || 1, 2);
+      const backingW = Math.max(1, Math.round(fitW * dpr));
+      const backingH = Math.max(1, Math.round(fitH * dpr));
+
+      if (this.canvas.width !== backingW || this.canvas.height !== backingH) {
+        this.canvas.width = backingW;
+        this.canvas.height = backingH;
+      }
+
+      this.displayWidth = fitW;
+      this.displayHeight = fitH;
+      this.dpr = dpr;
+
+      const scaleX = backingW / GAME_CONFIG.LOGICAL_WIDTH;
+      const scaleY = backingH / GAME_CONFIG.LOGICAL_HEIGHT;
+      this.ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+
+      return { fitW, fitH, backingW, backingH, dpr };
     }
 
     updateMotes(dt) {
@@ -581,19 +610,21 @@
 
       ctx.clearRect(0, 0, W, H);
 
-      this._drawConservatoryBackdrop(ctx, level, W, H, elapsed);
-      this._drawGlassArches(ctx, level, W, H);
+      this._drawConservatoryBackdrop(ctx, level, W, H);
+      this._drawBackgroundBotanicalNave(ctx, level, W, H);
+      this._drawGlassWallsAndDome(ctx, level, W, H);
       this._drawSunbeams(ctx, level, W, H, elapsed);
-      this._drawDistantFloraSilhouettes(ctx, W, H);
+      this._drawConduitPipes(ctx, level.platforms, level.solenoids);
       this._drawVines(ctx, level.vines, level.palette.vineColor, elapsed);
       this._drawPlatforms(ctx, level.platforms, level.palette.glassTint);
+      this._drawMechanicalGauges(ctx, level.gauges || [], elapsed);
       this._drawFloraProps(ctx, level.floraProps, elapsed);
       this._drawSolenoids(ctx, level.solenoids, elapsed);
       this._drawPinLocks(ctx, level.pinLocks, elapsed);
       this._drawExitArch(ctx, level.exitGate, elapsed);
       this._drawSpawnSpecimenMarker(ctx, level.spawn, elapsed, appState);
-      this._drawPollenMotes(ctx, elapsed);
-      this._drawBrassViewportTrim(ctx, W, H);
+      this._drawPollenMotes(ctx);
+      this._drawConservatoryPerimeterFrame(ctx, W, H);
     }
 
     _drawConservatoryBackdrop(ctx, level, W, H) {
@@ -604,37 +635,107 @@
       ctx.fillRect(0, 0, W, H);
     }
 
-    _drawGlassArches(ctx, level, W, H) {
+    _drawBackgroundBotanicalNave(ctx, level, W, H) {
       ctx.save();
-      const bayWidth = 256;
-      const archTop = 76;
+      // Distant recessed greenhouse dome & palm frond silhouettes
+      ctx.strokeStyle = "rgba(183, 228, 199, 0.10)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(W * 0.5, 290, 380, Math.PI, 0);
+      ctx.stroke();
 
-      for (let x = 0; x < W; x += bayWidth) {
+      // Distant mezzanine catwalk silhouette
+      ctx.fillStyle = "rgba(9, 25, 19, 0.42)";
+      ctx.fillRect(0, 420, W, 8);
+      for (let x = 20; x < W; x += 64) {
+        ctx.fillRect(x, 396, 4, 24);
+      }
+      ctx.fillRect(0, 394, W, 3);
+
+      // Decorative botanical foliage silhouettes along conservatory floor
+      ctx.fillStyle = "rgba(11, 35, 26, 0.56)";
+      for (let x = 30; x < W; x += 150) {
+        for (let blade = -2; blade <= 2; blade += 1) {
+          ctx.beginPath();
+          ctx.ellipse(x + 48 + blade * 16, H - 18, 22, 68, blade * 0.28, Math.PI, 0);
+          ctx.fill();
+        }
+      }
+
+      // Subtle conservatory floor grating
+      ctx.fillStyle = "rgba(8, 20, 16, 0.72)";
+      ctx.fillRect(0, H - 30, W, 30);
+      ctx.strokeStyle = "rgba(207, 162, 85, 0.25)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(0, H - 30);
+      ctx.lineTo(W, H - 30);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    _drawGlassWallsAndDome(ctx, level, W, H) {
+      ctx.save();
+      const bayWidth = 240;
+      const archTop = 58;
+      const startX = 40;
+
+      for (let x = startX; x < W - 40; x += bayWidth) {
         const cx = x + bayWidth * 0.5;
-        // Frosted glass panel tint
         ctx.fillStyle = level.palette.glassTint;
         ctx.beginPath();
-        ctx.moveTo(x + 12, H);
-        ctx.lineTo(x + 12, archTop + 80);
-        ctx.arc(cx, archTop + 80, bayWidth * 0.5 - 12, Math.PI, 0, false);
-        ctx.lineTo(x + bayWidth - 12, H);
+        ctx.moveTo(x + 10, H - 30);
+        ctx.lineTo(x + 10, archTop + 84);
+        ctx.arc(cx, archTop + 84, bayWidth * 0.5 - 10, Math.PI, 0, false);
+        ctx.lineTo(x + bayWidth - 10, H - 30);
         ctx.closePath();
         ctx.fill();
 
-        // Ironwork & brass ribs
-        ctx.strokeStyle = "rgba(212, 163, 89, 0.30)";
+        // Brass & wrought-iron greenhouse ribs
+        ctx.strokeStyle = "rgba(212, 163, 89, 0.34)";
         ctx.lineWidth = 3;
         ctx.stroke();
 
-        // Horizontal mullion bars
+        // Fanlight radial ribs inside arch
         ctx.strokeStyle = "rgba(183, 228, 199, 0.14)";
-        ctx.lineWidth = 1.5;
-        for (let y = 210; y <= 570; y += 120) {
+        ctx.lineWidth = 1.2;
+        for (let a = 1; a <= 3; a += 1) {
+          const angle = Math.PI + (a / 4) * Math.PI;
           ctx.beginPath();
-          ctx.moveTo(x + 14, y);
-          ctx.lineTo(x + bayWidth - 14, y);
+          ctx.moveTo(cx, archTop + 84);
+          ctx.lineTo(
+            cx + Math.cos(angle) * (bayWidth * 0.5 - 10),
+            archTop + 84 + Math.sin(angle) * (bayWidth * 0.5 - 10)
+          );
           ctx.stroke();
         }
+
+        // Horizontal window mullions
+        for (let y = 215; y <= 575; y += 120) {
+          ctx.beginPath();
+          ctx.moveTo(x + 12, y);
+          ctx.lineTo(x + bayWidth - 12, y);
+          ctx.stroke();
+        }
+      }
+
+      // Left & right side glass conservatory walls
+      const wallW = 36;
+      ctx.fillStyle = "rgba(183, 228, 199, 0.14)";
+      ctx.fillRect(0, 0, wallW, H);
+      ctx.fillRect(W - wallW, 0, wallW, H);
+
+      ctx.strokeStyle = "rgba(212, 163, 89, 0.45)";
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(1, 1, wallW, H - 2);
+      ctx.strokeRect(W - wallW - 1, 1, wallW, H - 2);
+      for (let y = 90; y < H; y += 90) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(wallW, y);
+        ctx.moveTo(W - wallW, y);
+        ctx.lineTo(W, y);
+        ctx.stroke();
       }
       ctx.restore();
     }
@@ -648,22 +749,40 @@
         const baseX = 180 + i * 380 + sway;
         ctx.beginPath();
         ctx.moveTo(baseX, 0);
-        ctx.lineTo(baseX + 125, 0);
-        ctx.lineTo(baseX + 310, H);
-        ctx.lineTo(baseX + 135, H);
+        ctx.lineTo(baseX + 130, 0);
+        ctx.lineTo(baseX + 320, H);
+        ctx.lineTo(baseX + 140, H);
         ctx.closePath();
         ctx.fill();
       }
       ctx.restore();
     }
 
-    _drawDistantFloraSilhouettes(ctx, W, H) {
+    _drawConduitPipes(ctx, platforms, solenoids) {
       ctx.save();
-      ctx.fillStyle = "rgba(11, 33, 25, 0.45)";
-      for (let x = 40; x < W; x += 180) {
+      // Vertical support stanchions under platforms
+      ctx.strokeStyle = "rgba(180, 134, 67, 0.32)";
+      ctx.lineWidth = 5;
+      for (const p of platforms) {
+        const leftX = p.x + 18;
+        const rightX = p.x + p.w - 18;
         ctx.beginPath();
-        ctx.ellipse(x + 40, H - 18, 85, 65, -0.2, Math.PI, 0);
-        ctx.fill();
+        ctx.moveTo(leftX, p.y + p.h);
+        ctx.lineTo(leftX, GAME_CONFIG.LOGICAL_HEIGHT - 30);
+        ctx.moveTo(rightX, p.y + p.h);
+        ctx.lineTo(rightX, GAME_CONFIG.LOGICAL_HEIGHT - 30);
+        ctx.stroke();
+      }
+
+      // Copper power conduit linking solenoids downwards
+      ctx.strokeStyle = "rgba(201, 111, 59, 0.55)";
+      ctx.lineWidth = 3;
+      for (const sol of solenoids) {
+        ctx.beginPath();
+        ctx.moveTo(sol.x + 24, sol.y + 30);
+        ctx.lineTo(sol.x + 24, sol.y + 52);
+        ctx.lineTo(sol.x + 52, sol.y + 52);
+        ctx.stroke();
       }
       ctx.restore();
     }
@@ -675,14 +794,36 @@
         const endX = vine.x + sway;
         const endY = vine.y + vine.length;
 
+        if (vine.planter) {
+          // Hanging brass & terracotta conservatory planter basket
+          ctx.strokeStyle = "rgba(233, 196, 106, 0.55)";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(vine.x - 14, 12);
+          ctx.lineTo(vine.x - 8, vine.y + 12);
+          ctx.moveTo(vine.x + 14, 12);
+          ctx.lineTo(vine.x + 8, vine.y + 12);
+          ctx.stroke();
+
+          ctx.fillStyle = "#5c3d2e";
+          ctx.strokeStyle = "#d4a359";
+          ctx.beginPath();
+          ctx.moveTo(vine.x - 18, vine.y + 8);
+          ctx.lineTo(vine.x + 18, vine.y + 8);
+          ctx.lineTo(vine.x + 12, vine.y + 24);
+          ctx.lineTo(vine.x - 12, vine.y + 24);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+
         ctx.strokeStyle = vineColor;
         ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.moveTo(vine.x, vine.y);
+        ctx.moveTo(vine.x, vine.y + (vine.planter ? 20 : 0));
         ctx.quadraticCurveTo(vine.x + sway * 0.45, vine.y + vine.length * 0.55, endX, endY);
         ctx.stroke();
 
-        // Leaves along vine
         const segments = 6;
         for (let i = 1; i <= segments; i += 1) {
           const t = i / (segments + 1);
@@ -692,13 +833,13 @@
 
           ctx.fillStyle = "#74c69d";
           ctx.beginPath();
-          ctx.ellipse(lx + side * 8, ly, 8, 4, side * 0.5, 0, Math.PI * 2);
+          ctx.ellipse(lx + side * 8, ly, 8.5, 4, side * 0.5, 0, Math.PI * 2);
           ctx.fill();
 
           if (i <= vine.blossoms) {
             ctx.fillStyle = "#f4a261";
             ctx.beginPath();
-            ctx.arc(lx - side * 5, ly + 2, 3.2, 0, Math.PI * 2);
+            ctx.arc(lx - side * 5, ly + 2, 3.4, 0, Math.PI * 2);
             ctx.fill();
           }
         }
@@ -716,32 +857,70 @@
           ctx.lineWidth = 2;
           ctx.strokeRect(p.x, p.y, p.w, p.h);
 
-          // Diagonal glass specular sheen
-          ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
+          // Brass end-caps & specular sheen
+          ctx.fillStyle = "#cfa255";
+          ctx.fillRect(p.x - 2, p.y - 1, 10, p.h + 2);
+          ctx.fillRect(p.x + p.w - 8, p.y - 1, 10, p.h + 2);
+
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.28)";
           ctx.lineWidth = 1.5;
           ctx.beginPath();
-          ctx.moveTo(p.x + 12, p.y + 4);
-          ctx.lineTo(p.x + 36, p.y + p.h - 4);
+          ctx.moveTo(p.x + 20, p.y + 4);
+          ctx.lineTo(p.x + 44, p.y + p.h - 4);
           ctx.stroke();
-        } else if (p.material === "brass") {
-          const brassGrad = ctx.createLinearGradient(p.x, p.y, p.x, p.y + p.h);
-          brassGrad.addColorStop(0, "#d4a359");
-          brassGrad.addColorStop(1, "#7c5321");
-          ctx.fillStyle = brassGrad;
+        } else if (p.material === "metal") {
+          const metalGrad = ctx.createLinearGradient(p.x, p.y, p.x, p.y + p.h);
+          metalGrad.addColorStop(0, "#d4a359");
+          metalGrad.addColorStop(0.45, "#8b6331");
+          metalGrad.addColorStop(1, "#4e371b");
+          ctx.fillStyle = metalGrad;
           ctx.fillRect(p.x, p.y, p.w, p.h);
+
+          // Mechanical truss notches & rivets
           ctx.strokeStyle = "#f3d27d";
           ctx.lineWidth = 1.5;
           ctx.strokeRect(p.x, p.y, p.w, p.h);
+
+          ctx.fillStyle = "#f4d993";
+          for (let rx = p.x + 12; rx < p.x + p.w - 8; rx += 26) {
+            ctx.beginPath();
+            ctx.arc(rx, p.y + p.h * 0.5, 2, 0, Math.PI * 2);
+            ctx.fill();
+          }
         } else {
-          // Botanical planter bed
-          ctx.fillStyle = "#2b3d35";
+          // Botanical soil planter bed with moss cap & brass frame
+          ctx.fillStyle = "#263830";
           ctx.fillRect(p.x, p.y, p.w, p.h);
-          ctx.fillStyle = "#52b788";
-          ctx.fillRect(p.x, p.y, p.w, 6);
+          ctx.fillStyle = "#40916c";
+          ctx.fillRect(p.x, p.y, p.w, 8);
+          ctx.fillStyle = "#74c69d";
+          ctx.fillRect(p.x, p.y, p.w, 3);
           ctx.strokeStyle = "#cfa255";
           ctx.lineWidth = 2;
           ctx.strokeRect(p.x, p.y, p.w, p.h);
         }
+      }
+      ctx.restore();
+    }
+
+    _drawMechanicalGauges(ctx, gauges, elapsed) {
+      ctx.save();
+      for (const g of gauges) {
+        ctx.fillStyle = "#182c25";
+        ctx.strokeStyle = "#d4a359";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(g.x, g.y, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        const needleAngle = -Math.PI * 0.75 + Math.sin(elapsed * 2.1 + g.x) * 0.65;
+        ctx.strokeStyle = "#e76f51";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(g.x, g.y);
+        ctx.lineTo(g.x + Math.cos(needleAngle) * 9, g.y + Math.sin(needleAngle) * 9);
+        ctx.stroke();
       }
       ctx.restore();
     }
@@ -752,28 +931,42 @@
       for (const prop of props) {
         if (prop.kind === "pressed" && sprite) {
           ctx.drawImage(sprite, prop.x - 22, prop.y - 26, 44, 44);
+        } else if (prop.kind === "fern") {
+          for (let f = -2; f <= 2; f += 1) {
+            const sway = Math.sin(elapsed * 1.5 + prop.x * 0.02 + f) * 2.5;
+            ctx.strokeStyle = prop.hue;
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.moveTo(prop.x, prop.y + 32);
+            ctx.quadraticCurveTo(
+              prop.x + f * 8 + sway,
+              prop.y + 10,
+              prop.x + f * 15 + sway,
+              prop.y - 4 + Math.abs(f) * 3
+            );
+            ctx.stroke();
+          }
         } else {
-          // Procedural conservatory blossom
           const sway = Math.sin(elapsed * 1.8 + prop.x * 0.03) * 2.5;
           ctx.strokeStyle = "#52b788";
           ctx.lineWidth = 2.5;
           ctx.beginPath();
-          ctx.moveTo(prop.x, prop.y + 20);
-          ctx.quadraticCurveTo(prop.x + sway, prop.y + 5, prop.x + sway, prop.y - 8);
+          ctx.moveTo(prop.x, prop.y + 32);
+          ctx.quadraticCurveTo(prop.x + sway, prop.y + 8, prop.x + sway, prop.y - 6);
           ctx.stroke();
 
           ctx.fillStyle = prop.hue;
           for (let a = 0; a < 5; a += 1) {
             const angle = (a / 5) * Math.PI * 2 + elapsed * 0.25;
-            const px = prop.x + sway + Math.cos(angle) * 6;
-            const py = prop.y - 10 + Math.sin(angle) * 6;
+            const px = prop.x + sway + Math.cos(angle) * 6.5;
+            const py = prop.y - 8 + Math.sin(angle) * 6.5;
             ctx.beginPath();
-            ctx.arc(px, py, 4.2, 0, Math.PI * 2);
+            ctx.arc(px, py, 4.4, 0, Math.PI * 2);
             ctx.fill();
           }
           ctx.fillStyle = "#fff3b0";
           ctx.beginPath();
-          ctx.arc(prop.x + sway, prop.y - 10, 3.2, 0, Math.PI * 2);
+          ctx.arc(prop.x + sway, prop.y - 8, 3.2, 0, Math.PI * 2);
           ctx.fill();
         }
       }
@@ -787,9 +980,9 @@
         const pulse = sol.energized ? 0.55 + Math.sin(elapsed * 5) * 0.35 : 0.15;
 
         if (sol.energized) {
-          ctx.fillStyle = `rgba(231, 111, 81, ${pulse * 0.32})`;
+          ctx.fillStyle = `rgba(231, 111, 81, ${pulse * 0.34})`;
           ctx.beginPath();
-          ctx.arc(sol.x + 24, sol.y + 16, 36, 0, Math.PI * 2);
+          ctx.arc(sol.x + 24, sol.y + 16, 38, 0, Math.PI * 2);
           ctx.fill();
         }
 
@@ -801,12 +994,15 @@
           ctx.lineWidth = 2;
           ctx.fillRect(sol.x, sol.y, 48, 30);
           ctx.strokeRect(sol.x, sol.y, 48, 30);
-
-          ctx.fillStyle = "#c96f3b";
-          for (let i = 0; i < 4; i += 1) {
-            ctx.fillRect(sol.x + 6 + i * 9, sol.y + 4, 6, 22);
-          }
         }
+
+        // Solenoid machine tag
+        ctx.fillStyle = "rgba(10, 24, 19, 0.85)";
+        ctx.fillRect(sol.x - 2, sol.y - 16, 52, 13);
+        ctx.fillStyle = sol.energized ? "#f4a261" : "#9eb9ab";
+        ctx.font = "600 9px ui-monospace, SFMono-Regular, Consolas, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(sol.label || "SOL", sol.x + 24, sol.y - 7);
       }
       ctx.restore();
     }
@@ -815,34 +1011,39 @@
       const sprite = this.assets.get("pinLock");
       ctx.save();
       for (const lock of pinLocks) {
+        // Beacon halo marking pin-lock location
+        const beaconAlpha = 0.16 + Math.sin(elapsed * 3 + lock.x) * 0.08;
+        ctx.strokeStyle = lock.activated
+          ? `rgba(82, 183, 136, ${beaconAlpha + 0.3})`
+          : `rgba(233, 196, 106, ${beaconAlpha + 0.25})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(lock.x + 23, lock.y + 30, 34, 0, Math.PI * 2);
+        ctx.stroke();
+
         if (sprite) {
           ctx.drawImage(sprite, lock.x, lock.y, 46, 58);
         } else {
           ctx.fillStyle = "#2b3d37";
           ctx.strokeStyle = "#d4a359";
           ctx.lineWidth = 2;
-          ctx.fillRect(lock.x, lock.y, 40, 56);
-          ctx.strokeRect(lock.x, lock.y, 40, 56);
+          ctx.fillRect(lock.x, lock.y, 42, 56);
+          ctx.strokeRect(lock.x, lock.y, 42, 56);
         }
 
-        // Tumbler pin count badge
-        ctx.fillStyle = "rgba(13, 30, 24, 0.9)";
-        ctx.strokeStyle = "#e9c46a";
+        // Pin-lock location label badge
+        ctx.fillStyle = "rgba(10, 24, 19, 0.92)";
+        ctx.strokeStyle = lock.activated ? "#52b788" : "#e9c46a";
         ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.roundRect(lock.x - 4, lock.y - 18, 54, 16, 4);
+        ctx.roundRect(lock.x - 10, lock.y - 20, 66, 16, 4);
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = "#e9c46a";
-        ctx.font = "600 10px ui-monospace, SFMono-Regular, Consolas, monospace";
+        ctx.fillStyle = lock.activated ? "#b7e4c7" : "#e9c46a";
+        ctx.font = "600 9.5px ui-monospace, SFMono-Regular, Consolas, monospace";
         ctx.textAlign = "center";
-        ctx.fillText(`${lock.pins}-PIN`, lock.x + 23, lock.y - 6);
-
-        // Subtle shimmer on lock shear line
-        const alpha = 0.35 + Math.sin(elapsed * 2.6 + lock.x) * 0.2;
-        ctx.fillStyle = `rgba(142, 202, 230, ${alpha})`;
-        ctx.fillRect(lock.x + 8, lock.y + 30, 30, 2);
+        ctx.fillText(`${lock.pins}-PIN ${lock.activated ? "OPEN" : "LOCK"}`, lock.x + 23, lock.y - 9);
       }
       ctx.restore();
     }
@@ -865,7 +1066,7 @@
       ctx.fillStyle = "#d8f3dc";
       ctx.font = "600 11px Georgia, serif";
       ctx.textAlign = "center";
-      ctx.fillText("EXIT", exitGate.x, exitGate.y - 18);
+      ctx.fillText("EXIT GATE", exitGate.x, exitGate.y - 18);
       ctx.restore();
     }
 
@@ -875,7 +1076,6 @@
       const cx = spawn.x;
       const cy = spawn.y + bob;
 
-      // Placeholder botanical automaton / pressed-flora avatar marker (no gameplay physics yet)
       ctx.fillStyle = "rgba(82, 183, 136, 0.22)";
       ctx.beginPath();
       ctx.arc(cx, cy + 20, 24, 0, Math.PI * 2);
@@ -889,24 +1089,23 @@
       ctx.fill();
       ctx.stroke();
 
-      // Glowing glass core inside placeholder specimen
       ctx.fillStyle = "#b7e4c7";
       ctx.beginPath();
       ctx.arc(cx, cy + 16, 6, 0, Math.PI * 2);
       ctx.fill();
 
       if (appState === GAME_CONFIG.STATES.WING_PREVIEW) {
-        ctx.fillStyle = "rgba(237, 247, 241, 0.85)";
+        ctx.fillStyle = "rgba(237, 247, 241, 0.9)";
         ctx.font = "600 10px ui-monospace, SFMono-Regular, Consolas, monospace";
         ctx.textAlign = "center";
-        ctx.fillText("SPAWN", cx, cy - 10);
+        ctx.fillText("AUTOMATON", cx, cy - 10);
       }
       ctx.restore();
     }
 
     _drawPollenMotes(ctx) {
       ctx.save();
-      ctx.fillStyle = "rgba(244, 219, 147, 0.55)";
+      ctx.fillStyle = "rgba(244, 219, 147, 0.58)";
       for (const mote of this.motes) {
         ctx.beginPath();
         ctx.arc(mote.x, mote.y, mote.radius, 0, Math.PI * 2);
@@ -915,41 +1114,57 @@
       ctx.restore();
     }
 
-    _drawBrassViewportTrim(ctx, W, H) {
+    _drawConservatoryPerimeterFrame(ctx, W, H) {
       ctx.save();
-      ctx.strokeStyle = "rgba(233, 196, 106, 0.35)";
+      ctx.strokeStyle = "rgba(233, 196, 106, 0.38)";
       ctx.lineWidth = 2;
-      ctx.strokeRect(8, 8, W - 16, H - 16);
+      ctx.strokeRect(6, 6, W - 12, H - 12);
       ctx.restore();
     }
   }
 
   /* -------------------------------------------------------------------------
-   * 7. Game Engine & UI Coordinator
+   * 7. Game Engine & HUD Coordinator
    * ---------------------------------------------------------------------- */
   class GameEngine {
     constructor() {
       this.canvas = document.getElementById("game-canvas");
+      this.stageWrapper = document.getElementById("stage-wrapper");
+      this.glassFrame = document.getElementById("glass-frame");
       this.statusBadge = document.getElementById("status-badge");
+      this.viewportReadout = document.getElementById("viewport-readout");
       this.fpsReadout = document.getElementById("fps-readout");
+
       this.overlayTitle = document.getElementById("overlay-title");
       this.overlayWings = document.getElementById("overlay-wings");
       this.wingGrid = document.getElementById("wing-grid");
-      this.hudBar = document.getElementById("hud-bar");
-      this.hudWingCode = document.getElementById("hud-wing-code");
-      this.hudWingName = document.getElementById("hud-wing-name");
-      this.hudSolenoids = document.getElementById("hud-solenoids");
-      this.hudPinLocks = document.getElementById("hud-pinlocks");
+
+      // HUD elements
+      this.hudLevel = document.getElementById("hud-level");
+      this.hudContaminationValue = document.getElementById("hud-contamination-value");
+      this.hudContaminationFill = document.getElementById("hud-contamination-fill");
+      this.hudContaminationWrap = document.getElementById("hud-contamination-bar-wrap");
+      this.hudPinLocksValue = document.getElementById("hud-pinlocks-value");
+      this.hudPinLocksPips = document.getElementById("hud-pinlocks-pips");
+      this.hudPlayerStatus = document.getElementById("hud-player-status");
+
       this.btnAudio = document.getElementById("btn-audio");
 
       this.assets = new AssetManager();
       this.audio = new AudioManager();
       this.levels = new LevelRegistry();
-      this.renderer = new ConservatoryRenderer(this.canvas, this.assets);
+      this.renderer = new ConservatoryRenderer(
+        this.canvas,
+        this.stageWrapper,
+        this.glassFrame,
+        this.assets
+      );
       this.input = new InputManager(this._handleInputAction.bind(this));
 
       this.state = GAME_CONFIG.STATES.BOOTING;
       this.activeLevelId = 1;
+      this.playerStatus = "Nominal · Idle";
+      this.contamination = 12;
       this.elapsed = 0;
       this.accumulator = 0;
       this.lastTimestamp = 0;
@@ -959,21 +1174,38 @@
     }
 
     async init() {
-      this._setStatus("Loading Assets");
+      this._setStatus("Loading Conservatory Assets...");
       await this.assets.preloadAll();
 
       if (!this.levels.validateAll()) {
-        this._setStatus("Level Schema Error");
+        this._setStatus("Level Schema Validation Failed");
         return;
       }
 
       this._buildWingSelectorCards();
       this._bindUIEvents();
       this.input.attach();
-      global.addEventListener("resize", () => this.renderer.resize());
+      this._observeResize();
 
+      this._syncHUD(this.levels.getById(this.activeLevelId));
+      this._handleResize();
       this.setState(GAME_CONFIG.STATES.TITLE);
       this._startLoop();
+    }
+
+    _observeResize() {
+      global.addEventListener("resize", () => this._handleResize());
+      if (typeof global.ResizeObserver === "function") {
+        const ro = new global.ResizeObserver(() => this._handleResize());
+        ro.observe(this.stageWrapper);
+      }
+    }
+
+    _handleResize() {
+      const dims = this.renderer.resize();
+      if (this.viewportReadout && dims) {
+        this.viewportReadout.textContent = `Logical 1280×720 · Fit ${dims.fitW}×${dims.fitH}px (${dims.dpr}x DPR)`;
+      }
     }
 
     _bindUIEvents() {
@@ -999,7 +1231,7 @@
 
       this.btnAudio.addEventListener("click", () => {
         const muted = this.audio.toggleMute();
-        this.btnAudio.textContent = muted ? "Audio: Muted" : "Audio: On";
+        this.btnAudio.textContent = muted ? "Audio: Off" : "Audio: On";
         this.btnAudio.setAttribute("aria-pressed", String(!muted));
       });
     }
@@ -1050,15 +1282,35 @@
     loadWing(levelId) {
       const level = this.levels.getById(levelId);
       this.activeLevelId = level.id;
+      this.contamination = level.initialContamination;
+      this.playerStatus = "Nominal · Positioned";
       this.audio.playCue("select");
 
-      this.hudWingCode.textContent = level.wingCode;
-      this.hudWingName.textContent = `${level.name} — ${level.floraSpecies}`;
-      this.hudSolenoids.textContent = `Solenoids: ${level.solenoids.length}`;
-      this.hudPinLocks.textContent = `Pin-Locks: ${level.pinLocks.length}`;
-
+      this._syncHUD(level);
       this._highlightActiveWingCard();
       this.setState(GAME_CONFIG.STATES.WING_PREVIEW);
+    }
+
+    _syncHUD(level) {
+      this.hudLevel.textContent = `${level.wingCode} · ${level.name}`;
+
+      this.hudContaminationValue.textContent = `${this.contamination}%`;
+      this.hudContaminationFill.style.width = `${this.contamination}%`;
+      this.hudContaminationWrap.setAttribute("aria-valuenow", String(this.contamination));
+
+      const activatedCount = level.pinLocks.filter((l) => l.activated).length;
+      const totalLocks = level.pinLocks.length;
+      this.hudPinLocksValue.textContent = `${activatedCount} / ${totalLocks}`;
+
+      this.hudPinLocksPips.innerHTML = "";
+      for (const lock of level.pinLocks) {
+        const pip = document.createElement("span");
+        pip.className = `pin-pip${lock.activated ? " is-active" : ""}`;
+        pip.title = `${lock.label} (${lock.pins}-pin)`;
+        this.hudPinLocksPips.appendChild(pip);
+      }
+
+      this.hudPlayerStatus.textContent = this.playerStatus;
     }
 
     setState(nextState) {
@@ -1066,13 +1318,12 @@
 
       this.overlayTitle.classList.toggle("is-hidden", nextState !== GAME_CONFIG.STATES.TITLE);
       this.overlayWings.classList.toggle("is-hidden", nextState !== GAME_CONFIG.STATES.LEVEL_SELECT);
-      this.hudBar.classList.toggle("is-hidden", nextState !== GAME_CONFIG.STATES.WING_PREVIEW);
 
       const statusLabels = {
-        [GAME_CONFIG.STATES.BOOTING]: "Initializing",
-        [GAME_CONFIG.STATES.TITLE]: "Title Ready",
-        [GAME_CONFIG.STATES.LEVEL_SELECT]: "8-Wing Index",
-        [GAME_CONFIG.STATES.WING_PREVIEW]: `Wing 0${this.activeLevelId} Initialized`
+        [GAME_CONFIG.STATES.BOOTING]: "Initializing Conservatory...",
+        [GAME_CONFIG.STATES.TITLE]: "Title Ready · 8 Wings Registered",
+        [GAME_CONFIG.STATES.LEVEL_SELECT]: "Browsing 8 Conservatory Wings",
+        [GAME_CONFIG.STATES.WING_PREVIEW]: `Wing 0${this.activeLevelId} Active · Environment Ready`
       };
       this._setStatus(statusLabels[nextState] || "Ready");
     }

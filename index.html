@@ -15,26 +15,64 @@
           src="assets/conservatory-emblem.svg"
           alt="Pressed-Flora Solenoid Emblem"
           class="brand-emblem"
-          width="36"
-          height="36"
+          width="32"
+          height="32"
         />
         <div>
           <h1 class="brand-title">Pressed-Flora Solenoid</h1>
-          <p class="brand-subtitle">Botanical Glass Conservatory &middot; 8-Wing Architecture</p>
+          <p class="brand-subtitle">Botanical Glass Conservatory</p>
         </div>
       </div>
 
+      <!-- Primary Conservatory HUD Area -->
+      <section class="hud-panel" aria-label="Game Status HUD">
+        <div class="hud-item">
+          <span class="hud-label">Current Level</span>
+          <span id="hud-level" class="hud-value">Wing 01 &middot; Atrium of First Sprouts</span>
+        </div>
+
+        <div class="hud-item hud-item--meter">
+          <div class="hud-meter-head">
+            <span class="hud-label">Contamination</span>
+            <span id="hud-contamination-value" class="hud-value hud-value--mono">12%</span>
+          </div>
+          <div
+            class="contamination-track"
+            role="progressbar"
+            aria-label="Conservatory contamination level"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="12"
+            id="hud-contamination-bar-wrap"
+          >
+            <div id="hud-contamination-fill" class="contamination-fill" style="width: 12%"></div>
+          </div>
+        </div>
+
+        <div class="hud-item">
+          <span class="hud-label">Activated Pin-Locks</span>
+          <div class="pinlock-readout">
+            <span id="hud-pinlocks-value" class="hud-value hud-value--mono">0 / 1</span>
+            <span id="hud-pinlocks-pips" class="pinlock-pips" aria-hidden="true"></span>
+          </div>
+        </div>
+
+        <div class="hud-item">
+          <span class="hud-label">Player Status</span>
+          <span id="hud-player-status" class="status-chip">Nominal &middot; Idle</span>
+        </div>
+      </section>
+
       <div class="header-controls">
-        <span id="status-badge" class="status-pill" aria-live="polite">Initializing</span>
         <button id="btn-wings" class="brass-btn" type="button">Wings (1–8)</button>
         <button id="btn-audio" class="brass-btn brass-btn--ghost" type="button" aria-pressed="false">
-          Audio: Muted
+          Audio: Off
         </button>
       </div>
     </header>
 
-    <main class="stage-wrapper">
-      <div class="glass-frame">
+    <main class="stage-wrapper" id="stage-wrapper">
+      <div class="glass-frame" id="glass-frame">
         <canvas
           id="game-canvas"
           width="1280"
@@ -42,14 +80,14 @@
           aria-label="Pressed-Flora Solenoid Game Canvas"
         ></canvas>
 
-        <!-- Title Overlay -->
+        <!-- Compact Title Overlay (conservatory remains visible behind) -->
         <section id="overlay-title" class="stage-overlay" aria-label="Title Screen">
           <div class="herbarium-card">
-            <p class="card-kicker">Conservatory Engine v0.1 &middot; Foundation Build</p>
+            <p class="card-kicker">Conservatory Engine &middot; 8-Wing Architecture</p>
             <h2 class="card-title">Pressed-Flora Solenoid</h2>
             <p class="card-copy">
-              Traverse eight sunlit glasshouse wings woven with trailing vines, pressed botanical
-              specimens, electromagnetic solenoids, and precision brass pin-locks.
+              Explore a Victorian glass conservatory of hanging vines, blooming flora,
+              brass catwalks, electromagnetic solenoids, and precision pin-lock gates.
             </p>
             <div class="card-actions">
               <button id="btn-enter-conservatory" class="brass-btn brass-btn--primary" type="button">
@@ -60,8 +98,8 @@
               </button>
             </div>
             <p class="card-hint">
-              Shortcuts: <kbd>Enter</kbd> Start &middot; <kbd>1</kbd>–<kbd>8</kbd> Switch Wing &middot;
-              <kbd>M</kbd> Title &middot; <kbd>R</kbd> Re-initialize Wing
+              <kbd>Enter</kbd> Enter Wing &middot; <kbd>1</kbd>–<kbd>8</kbd> Switch Wing &middot;
+              <kbd>M</kbd> Title &middot; <kbd>R</kbd> Reset Wing
             </p>
           </div>
         </section>
@@ -79,24 +117,12 @@
             <div id="wing-grid" class="wing-grid" role="list"></div>
           </div>
         </section>
-
-        <!-- Minimal Level Preview HUD -->
-        <aside id="hud-bar" class="hud-bar is-hidden" aria-label="Wing Telemetry">
-          <div class="hud-group">
-            <span id="hud-wing-code" class="hud-code">WING 01</span>
-            <span id="hud-wing-name" class="hud-name">Atrium of First Sprouts</span>
-          </div>
-          <div class="hud-group hud-metrics">
-            <span id="hud-solenoids" class="hud-metric">Solenoids: 0</span>
-            <span id="hud-pinlocks" class="hud-metric">Pin-Locks: 0</span>
-            <span id="hud-mode" class="hud-metric hud-metric--tag">Preview Mode (No Full Gameplay)</span>
-          </div>
-        </aside>
       </div>
     </main>
 
     <footer class="conservatory-footer">
-      <span>Canvas 1280&times;720 &middot; Modular 8-Level Registry</span>
+      <span id="status-badge">Ready &middot; Conservatory Initialized</span>
+      <span id="viewport-readout">Logical 1280&times;720 &middot; Responsive Fit</span>
       <span id="fps-readout">FPS: --</span>
     </footer>
   </div>
