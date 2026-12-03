@@ -76,11 +76,6 @@
       this.volume = 0.7;
       this.ctx = null;
       this.masterGain = null;
-      this.tracks = Object.freeze({
-        chime: "audio/conservatory-chime.ogg",
-        solenoid: "audio/solenoid-click.wav",
-        tumbler: "audio/pin-tumbler.wav"
-      });
       this._loadSettings();
     }
 
@@ -324,7 +319,11 @@
     }
 
     isJumpDown() {
-      return this.keysDown.has("Space") || this.keysDown.has("KeyW");
+      return (
+        this.keysDown.has("Space") ||
+        this.keysDown.has("KeyW") ||
+        this.keysDown.has("ArrowUp")
+      );
     }
 
     consumeJumpPressed() {
@@ -358,7 +357,7 @@
       const isFreshPress = !this.keysDown.has(event.code);
       this.keysDown.add(event.code);
 
-      if ((event.code === "Space" || event.code === "KeyW") && isFreshPress) {
+      if ((event.code === "Space" || event.code === "KeyW" || event.code === "ArrowUp") && isFreshPress) {
         this.jumpQueued = true;
       }
 
@@ -384,7 +383,7 @@
 
     _handleKeyUp(event) {
       this.keysDown.delete(event.code);
-      if (event.code === "Space" || event.code === "KeyW") {
+      if (event.code === "Space" || event.code === "KeyW" || event.code === "ArrowUp") {
         this.jumpReleased = true;
       }
     }
@@ -3135,21 +3134,6 @@
       const player = runtimeLevel.player;
       player.interactPulse = 0.45;
       this.audio.playCue("interact");
-
-      const px = player.x + player.w * 0.5;
-      const py = player.y + player.h * 0.5;
-      const range = 76;
-
-      for (const sol of runtimeLevel.solenoids) {
-        const dx = sol.x + 24 - px;
-        const dy = sol.y + 15 - py;
-        if (Math.hypot(dx, dy) <= range) {
-          sol.energized = !sol.energized;
-          this.audio.playCue("solenoid");
-          return { type: "solenoid", target: sol };
-        }
-      }
-
       return { type: "pulse" };
     }
   }
@@ -3337,11 +3321,7 @@
       // Incorrect timing feedback -> reset pulse progress fairly with fresh lead-in
       const movingRight = ((ps.timer / ps.beatPeriod) % 2) <= 1;
       const isEarly = movingRight ? ps.cursorPos < 0.5 : ps.cursorPos > 0.5;
-      ps.missFlash = 0.48;
-      ps.completedPulses = 0;
-      ps.lastHitSweep = -1;
-      ps.timer = 0;
-      ps.cursorPos = 0;
+      this._resetPulseSession(ps, { keepActive: true, miss: true });
       sol.feedback = {
         type: "misaligned",
         text: `${isEarly ? "TOO EARLY" : "TOO LATE"} · Sequence Reset`,
@@ -3349,6 +3329,17 @@
       };
       this.audio.playCue("pulseMiss");
       return { handled: true, outcome: "pulse_miss", target: sol };
+    }
+
+    _resetPulseSession(ps, { keepActive = true, miss = false } = {}) {
+      ps.active = keepActive;
+      ps.completedPulses = 0;
+      ps.lastHitSweep = -1;
+      ps.timer = 0;
+      ps.cursorPos = 0;
+      if (miss) {
+        ps.missFlash = 0.48;
+      }
     }
 
     _syncConnectedPinLocks(runtimeLevel) {
@@ -3378,11 +3369,7 @@
         if (ps.active && !sol.activated) {
           const dist = Math.hypot(sol.x + 24 - px, sol.y + 15 - py);
           if (dist > this.interactRange + 36) {
-            ps.active = false;
-            ps.completedPulses = 0;
-            ps.timer = 0;
-            ps.cursorPos = 0;
-            ps.lastHitSweep = -1;
+            this._resetPulseSession(ps, { keepActive: false });
             continue;
           }
 
@@ -3392,11 +3379,7 @@
 
           const currentSweep = Math.floor(ps.timer / ps.beatPeriod);
           if (ps.completedPulses > 0 && currentSweep > ps.lastHitSweep + 1) {
-            ps.missFlash = 0.48;
-            ps.completedPulses = 0;
-            ps.lastHitSweep = -1;
-            ps.timer = 0;
-            ps.cursorPos = 0;
+            this._resetPulseSession(ps, { keepActive: true, miss: true });
             sol.feedback = {
               type: "misaligned",
               text: "MISSED BEAT · Sequence Reset",
@@ -4028,6 +4011,7 @@
       });
 
       document.getElementById("btn-reset-ready").addEventListener("click", () => {
+        this.audio.playCue("select");
         this.stateManager.resetState(GAME_CONFIG.STATES.READY);
       });
 
@@ -4089,9 +4073,7 @@
 
       this.canvas.addEventListener("click", (event) => {
         if (this.stateManager.getState() !== GAME_CONFIG.STATES.PLAYING) return;
-        const rect = this.canvas.getBoundingClientRect();
-        const worldX = ((event.clientX - rect.left) / rect.width) * GAME_CONFIG.LOGICAL_WIDTH;
-        const worldY = ((event.clientY - rect.top) / rect.height) * GAME_CONFIG.LOGICAL_HEIGHT;
+        const { x: worldX, y: worldY } = this._clientToWorld(event);
         const runtimeLevel = this.stateManager.getRuntimeLevel();
         const clickedSolenoid = this.solenoidSystem.findSolenoidAtPoint(runtimeLevel, worldX, worldY);
         if (clickedSolenoid) {
@@ -4105,9 +4087,7 @@
           this.canvas.style.cursor = "default";
           return;
         }
-        const rect = this.canvas.getBoundingClientRect();
-        const worldX = ((event.clientX - rect.left) / rect.width) * GAME_CONFIG.LOGICAL_WIDTH;
-        const worldY = ((event.clientY - rect.top) / rect.height) * GAME_CONFIG.LOGICAL_HEIGHT;
+        const { x: worldX, y: worldY } = this._clientToWorld(event);
         const hovered = this.solenoidSystem.findSolenoidAtPoint(
           this.stateManager.getRuntimeLevel(),
           worldX,
@@ -4115,6 +4095,14 @@
         );
         this.canvas.style.cursor = hovered ? "pointer" : "default";
       });
+    }
+
+    _clientToWorld(event) {
+      const rect = this.canvas.getBoundingClientRect();
+      return {
+        x: ((event.clientX - rect.left) / rect.width) * GAME_CONFIG.LOGICAL_WIDTH,
+        y: ((event.clientY - rect.top) / rect.height) * GAME_CONFIG.LOGICAL_HEIGHT
+      };
     }
 
     _buildWingSelectorCards() {
@@ -4533,7 +4521,6 @@
 
         if (reachedExit) {
           const { newlyUnlocked } = this.progression.completeLevel(runtimeLevel.id);
-          this._buildWingSelectorCards();
           if (runtimeLevel.blueprint.isFinalLevel) {
             this.audio.playVictoryFanfare();
             this.renderer.spawnVictoryPetals();
