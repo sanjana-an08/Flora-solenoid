@@ -440,9 +440,9 @@
       {
         id: 2,
         wingCode: "Wing 02",
-        name: "Fernery Coilway",
+        name: "Dual-Lane Conservatory",
         floraSpecies: "Maidenhair Frond",
-        initialContamination: 18,
+        initialContamination: 15,
         palette: {
           skyTop: "#0a221d",
           skyBottom: "#173d33",
@@ -450,34 +450,50 @@
           glassTint: "rgba(149, 213, 178, 0.19)",
           vineColor: "#2d6a4f"
         },
-        spawn: { x: 125, y: 560 },
-        exitGate: { x: 1135, y: 290 },
+        spawn: { x: 115, y: 440 },
+        exitGate: { x: 1130, y: 365 },
+        sporeAnchors: [
+          { x: 665, y: 265, rx: 68, ry: 38, driftX: 62, driftY: 20, speed: 0.56 },
+          { x: 665, y: 525, rx: 72, ry: 40, driftX: 58, driftY: 22, speed: 0.52 }
+        ],
         platformLayout: {
-          landingStart: { x: 56, y: 620, w: 210, h: 38, material: "planter" },
+          landingStart: { x: 56, y: 500, w: 200, h: 32, material: "planter" },
           segments: [
-            { kind: "elevated", x: 290, y: 575, w: 90, h: 22, material: "glass", unstable: true },
-            { kind: "stable", x: 405, y: 530, w: 195, h: 24, material: "metal" },
-            { kind: "stable", x: 640, y: 440, w: 170, h: 24, material: "metal" },
-            { kind: "elevated", x: 825, y: 405, w: 85, h: 22, material: "glass", unstable: true }
+            // Lower Conduit Lane
+            { kind: "elevated", x: 280, y: 555, w: 92, h: 22, material: "glass", unstable: true },
+            { kind: "stable", x: 395, y: 590, w: 225, h: 26, material: "metal" },
+            { kind: "elevated", x: 645, y: 590, w: 90, h: 22, material: "glass", unstable: true },
+            { kind: "stable", x: 760, y: 575, w: 215, h: 26, material: "planter" },
+            // Lane Crossover Steps (Left & Right)
+            { kind: "elevated", x: 265, y: 405, w: 120, h: 22, material: "glass" },
+            { kind: "stable", x: 965, y: 515, w: 72, h: 22, material: "metal" },
+            // Upper Canopy Lane
+            { kind: "stable", x: 410, y: 325, w: 215, h: 24, material: "metal" },
+            { kind: "elevated", x: 650, y: 325, w: 92, h: 22, material: "glass", unstable: true },
+            { kind: "elevated", x: 765, y: 335, w: 200, h: 24, material: "glass" }
           ],
-          landingExit: { x: 925, y: 370, w: 293, h: 28, material: "glass" }
+          landingExit: { x: 1015, y: 445, w: 210, h: 36, material: "planter" }
         },
         vines: [
           { x: 160, y: 34, length: 240, phase: 0.7, blossoms: 3, planter: true },
-          { x: 490, y: 24, length: 290, phase: 1.9, blossoms: 4, planter: false },
-          { x: 830, y: 32, length: 220, phase: 2.8, blossoms: 3, planter: true }
+          { x: 490, y: 24, length: 215, phase: 1.9, blossoms: 4, planter: false },
+          { x: 850, y: 32, length: 195, phase: 2.8, blossoms: 3, planter: true }
         ],
         solenoids: [
-          { x: 465, y: 494, currentDir: "left", targetDir: "right", targetLockId: "LOCK-02", energized: false, label: "SOL-B1" },
-          { x: 725, y: 404, currentDir: "down", targetDir: "right", targetLockId: "LOCK-02", energized: false, label: "SOL-B2" }
+          { x: 470, y: 554, currentDir: "left", targetDir: "right", targetLockId: "LOCK-02A", energized: false, label: "SOL-B1" },
+          { x: 495, y: 289, currentDir: "down", targetDir: "right", targetLockId: "LOCK-02B", energized: false, label: "SOL-B2" }
         ],
-        pinLocks: [{ x: 1030, y: 308, pins: 2, activated: false, label: "LOCK-02" }],
-        gauges: [{ x: 685, y: 402 }],
+        pinLocks: [
+          { x: 845, y: 513, pins: 2, activated: false, label: "LOCK-02A" },
+          { x: 842, y: 273, pins: 3, activated: false, label: "LOCK-02B" }
+        ],
+        gauges: [{ x: 425, y: 552 }, { x: 438, y: 287 }],
         floraProps: [
-          { x: 250, y: 585, kind: "bloom", hue: "#95d5b2" },
-          { x: 305, y: 585, kind: "fern", hue: "#40916c" },
-          { x: 550, y: 495, kind: "pressed", hue: "#e9c46a" },
-          { x: 955, y: 335, kind: "bloom", hue: "#f4a261" }
+          { x: 195, y: 465, kind: "bloom", hue: "#95d5b2" },
+          { x: 565, y: 555, kind: "pressed", hue: "#e9c46a" },
+          { x: 925, y: 540, kind: "fern", hue: "#40916c" },
+          { x: 798, y: 300, kind: "bloom", hue: "#f4a261" },
+          { x: 1185, y: 410, kind: "fern", hue: "#52b788" }
         ]
       },
       {
@@ -2588,7 +2604,7 @@
     static getPulseConfig(levelId) {
       const table = [
         { requiredPulses: 2, beatPeriod: 1.4, windowHalf: 0.22 },
-        { requiredPulses: 3, beatPeriod: 1.3, windowHalf: 0.2 },
+        { requiredPulses: 3, beatPeriod: 1.24, windowHalf: 0.19 },
         { requiredPulses: 3, beatPeriod: 1.22, windowHalf: 0.18 },
         { requiredPulses: 3, beatPeriod: 1.14, windowHalf: 0.165 },
         { requiredPulses: 4, beatPeriod: 1.06, windowHalf: 0.155 },
@@ -2983,7 +2999,7 @@
     static getConfig(levelId) {
       const table = [
         { cloudCount: 1, safeDuration: 5.5, warningDuration: 2.4, dangerDuration: 2.8, ratePerSec: 7 },
-        { cloudCount: 2, safeDuration: 4.6, warningDuration: 2.0, dangerDuration: 3.5, ratePerSec: 11 },
+        { cloudCount: 2, safeDuration: 3.8, warningDuration: 1.8, dangerDuration: 3.6, ratePerSec: 12 },
         { cloudCount: 2, safeDuration: 4.2, warningDuration: 1.9, dangerDuration: 3.8, ratePerSec: 13 },
         { cloudCount: 2, safeDuration: 3.9, warningDuration: 1.8, dangerDuration: 4.0, ratePerSec: 15 },
         { cloudCount: 3, safeDuration: 3.6, warningDuration: 1.7, dangerDuration: 4.2, ratePerSec: 17 },
