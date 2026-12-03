@@ -1,5 +1,5 @@
 /**
- * Pressed-Flora Solenoid
+ * Herbarium Solenoid
  * Modular 2D HTML5 Canvas foundation supporting 8 botanical conservatory wings.
  * Renders the conservatory architecture, flora, metal/glass platforms,
  * solenoid machines, pin-lock stations, and HUD telemetry with responsive scaling.
@@ -11,7 +11,7 @@
    * 1. Configuration & State Constants
    * ---------------------------------------------------------------------- */
   const GAME_CONFIG = Object.freeze({
-    TITLE: "Pressed-Flora Solenoid",
+    TITLE: "Herbarium Solenoid",
     LOGICAL_WIDTH: 1280,
     LOGICAL_HEIGHT: 720,
     ASPECT_RATIO: 16 / 9,
@@ -3139,7 +3139,7 @@
   }
 
   /* -------------------------------------------------------------------------
-   * 9. Pressed-Flora Solenoid & Pin-Lock Alignment System
+   * 9. Herbarium Solenoid & Pin-Lock Alignment System
    * ---------------------------------------------------------------------- */
   class SolenoidSystem {
     static getPulseConfig(levelId) {
@@ -4313,15 +4313,15 @@
         const isFinalVictory = Boolean(bp.isFinalLevel);
         this.completeCard.classList.toggle("is-victory", isFinalVictory);
         if (isFinalVictory) {
-          this.completeKicker.textContent = "Grand Conservatory Restored · Final Achievement";
-          this.completeTitle.textContent = "Flora Master Victory!";
+          this.completeKicker.textContent = "Herbarium Solenoid · Grand Conservatory Restored";
+          this.completeTitle.textContent = "Herbarium Master Victory!";
           this.completeSummary.textContent =
             `You mastered all 8 wings and harmonized all ${runtimeLevel.solenoids.length} solenoids ` +
             `& ${runtimeLevel.objectives.totalPinLocks} master pin-locks with ` +
             `${Math.round(runtimeLevel.contamination.current)}% contamination!`;
           this.btnNextWing.textContent = "Return to Main Menu";
         } else {
-          this.completeKicker.textContent = "Specimen Preserved";
+          this.completeKicker.textContent = "Herbarium Solenoid · Specimen Preserved";
           this.completeTitle.textContent = `${bp.wingCode} Complete`;
           this.completeSummary.textContent =
             payload.summary || `${bp.floraSpecies} preserved with ${Math.round(runtimeLevel.contamination.current)}% contamination.`;
@@ -4340,7 +4340,7 @@
       this._highlightActiveWingCard();
 
       const statusLabels = {
-        [GAME_CONFIG.STATES.LOADING]: "Loading Conservatory Assets...",
+        [GAME_CONFIG.STATES.LOADING]: "Loading Herbarium Solenoid...",
         [GAME_CONFIG.STATES.MAIN_MENU]: "Main Menu · 8 Wings Registered",
         [GAME_CONFIG.STATES.INSTRUCTIONS]: "Field Manual · Controls & Systems",
         [GAME_CONFIG.STATES.LEVEL_SELECTION]: "Level Selection · Wings 1–8",
@@ -4565,7 +4565,7 @@
    * ---------------------------------------------------------------------- */
   global.addEventListener("DOMContentLoaded", () => {
     const engine = new GameEngine();
-    global.PressedFloraSolenoid = {
+    global.HerbariumSolenoid = {
       engine,
       progression: engine.progression,
       stateManager: engine.stateManager,

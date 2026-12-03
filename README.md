@@ -1,6 +1,6 @@
-# Pressed-Flora Solenoid
+# Herbarium Solenoid
 
-**Pressed-Flora Solenoid** is an 8-level Victorian botanical glass-conservatory 2D HTML5 Canvas platformer-puzzle game built with zero external dependencies using vanilla HTML, CSS, JavaScript, and synthesized Web Audio.
+**Herbarium Solenoid** is an 8-level Victorian botanical glass-conservatory 2D HTML5 Canvas platformer-puzzle game built with zero external dependencies using vanilla HTML, CSS, JavaScript, and synthesized Web Audio.
 
 Traverse brass catwalks and glass ledges, align electromagnetic solenoid coils toward botanical pin-locks, complete timed rhythmic pulse sequences, outmaneuver two-second crumbling glass floor tiles, and survive cycling spore-drift contamination clouds to restore all 8 wings of the conservatory.
 
@@ -75,7 +75,7 @@ Flora solenoid/
 
 ## Running the Game Locally
 
-Because *Pressed-Flora Solenoid* uses vanilla HTML/CSS/JS with zero build steps or external packages, you can run it in either of two ways:
+Because *Herbarium Solenoid* uses vanilla HTML/CSS/JS with zero build steps or external packages, you can run it in either of two ways:
 
 ### Option 1: Local Static Web Server (Recommended)
 Serving over HTTP guarantees full `localStorage` persistence and SVG asset loading across all browsers.
