@@ -110,7 +110,9 @@
       const freqMap = {
         chime: 587.33,
         select: 440.0,
-        solenoid: 220.0
+        solenoid: 220.0,
+        jump: 493.88,
+        interact: 659.25
       };
 
       osc.type = type === "solenoid" ? "triangle" : "sine";
@@ -126,30 +128,82 @@
   }
 
   /* -------------------------------------------------------------------------
-   * 4. Input Manager (Scaffolded keyboard listener for UI & level switching)
+   * 4. Input Manager (Movement, Jump, Interact, Pause & Level Shortcuts)
    * ---------------------------------------------------------------------- */
   class InputManager {
     constructor(onAction) {
       this.keysDown = new Set();
+      this.jumpQueued = false;
+      this.jumpReleased = false;
       this.onAction = onAction;
       this._handleKeyDown = this._handleKeyDown.bind(this);
       this._handleKeyUp = this._handleKeyUp.bind(this);
+      this._handleBlur = this._handleBlur.bind(this);
     }
 
     attach() {
       global.addEventListener("keydown", this._handleKeyDown);
       global.addEventListener("keyup", this._handleKeyUp);
+      global.addEventListener("blur", this._handleBlur);
+    }
+
+    isLeftDown() {
+      return this.keysDown.has("ArrowLeft") || this.keysDown.has("KeyA");
+    }
+
+    isRightDown() {
+      return this.keysDown.has("ArrowRight") || this.keysDown.has("KeyD");
+    }
+
+    isJumpDown() {
+      return this.keysDown.has("Space") || this.keysDown.has("KeyW");
+    }
+
+    consumeJumpPressed() {
+      const pressed = this.jumpQueued;
+      this.jumpQueued = false;
+      return pressed;
+    }
+
+    consumeJumpReleased() {
+      const released = this.jumpReleased;
+      this.jumpReleased = false;
+      return released;
+    }
+
+    clearTransient() {
+      this.jumpQueued = false;
+      this.jumpReleased = false;
+    }
+
+    _handleBlur() {
+      this.keysDown.clear();
+      this.jumpQueued = false;
+      this.jumpReleased = false;
     }
 
     _handleKeyDown(event) {
+      if (["Space", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.code)) {
+        event.preventDefault();
+      }
+
+      const isFreshPress = !this.keysDown.has(event.code);
       this.keysDown.add(event.code);
+
+      if ((event.code === "Space" || event.code === "KeyW") && isFreshPress) {
+        this.jumpQueued = true;
+      }
+
+      if (!isFreshPress) return;
 
       if (event.code === "Enter") {
         this.onAction("START_OR_CONFIRM");
-      } else if (event.code === "KeyP") {
+      } else if (event.code === "KeyP" || event.code === "Escape") {
         this.onAction("TOGGLE_PAUSE");
-      } else if (event.code === "Escape" || event.code === "KeyM") {
-        this.onAction("TOGGLE_WINGS_OR_TITLE");
+      } else if (event.code === "KeyE") {
+        this.onAction("INTERACT");
+      } else if (event.code === "KeyM") {
+        this.onAction("TOGGLE_MENU");
       } else if (event.code === "KeyR") {
         this.onAction("REINIT_WING");
       } else if (event.code.startsWith("Digit")) {
@@ -162,6 +216,9 @@
 
     _handleKeyUp(event) {
       this.keysDown.delete(event.code);
+      if (event.code === "Space" || event.code === "KeyW") {
+        this.jumpReleased = true;
+      }
     }
   }
 
@@ -1087,37 +1144,166 @@
       ctx.restore();
     }
 
-    _drawSpawnSpecimenMarker(ctx, spawn, elapsed, appState) {
+    _drawSpawnSpecimenMarker(ctx, player, elapsed, appState) {
       ctx.save();
-      const bob = Math.sin(elapsed * 2.5) * 4;
-      const cx = spawn.x;
-      const cy = spawn.y + bob;
 
-      ctx.fillStyle = "rgba(82, 183, 136, 0.22)";
+      const w = player.w || 28;
+      const h = player.h || 42;
+      const cx = player.x + w * 0.5;
+      const bottomY = player.y + h;
+      const facing = player.facing || 1;
+      const anim = player.animState || "idle";
+      const t = player.animTime || elapsed;
+
+      // Soft botanical aura under feet when grounded or near spawn
+      ctx.fillStyle = "rgba(82, 183, 136, 0.20)";
       ctx.beginPath();
-      ctx.arc(cx, cy + 20, 24, 0, Math.PI * 2);
+      ctx.ellipse(cx, bottomY, 16, 4.5, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = "#1b4332";
-      ctx.strokeStyle = "#e9c46a";
-      ctx.lineWidth = 2.5;
+      // Interact pulse ring on E press
+      if (player.interactPulse > 0) {
+        const progress = 1 - player.interactPulse / 0.45;
+        ctx.strokeStyle = `rgba(233, 196, 106, ${1 - progress})`;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(cx, player.y + h * 0.5, 18 + progress * 34, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Compute squash & stretch + posture per animation state
+      let scaleX = 1;
+      let scaleY = 1;
+      let bobY = 0;
+      let tilt = 0;
+      let stride = 0;
+      let armAngle = 0;
+      let leafSweep = 0;
+
+      if (anim === "walking") {
+        stride = Math.sin(t * 14);
+        bobY = -Math.abs(Math.cos(t * 14)) * 2.5;
+        tilt = facing * 0.06;
+        armAngle = stride * 0.55;
+        leafSweep = -facing * 0.25 + stride * 0.12;
+      } else if (anim === "jumping") {
+        scaleX = 0.9;
+        scaleY = 1.1;
+        armAngle = -0.75;
+        stride = 0.45;
+        leafSweep = -facing * 0.35;
+      } else if (anim === "falling") {
+        scaleX = 1.06;
+        scaleY = 0.95;
+        armAngle = -1.1;
+        stride = -0.35;
+        leafSweep = -0.5;
+      } else {
+        // Idle breathing
+        bobY = Math.sin(elapsed * 2.6) * 1.5;
+        leafSweep = Math.sin(elapsed * 2.1) * 0.12;
+      }
+
+      if (player.landingSquash > 0) {
+        const sq = player.landingSquash / 0.14;
+        scaleX = 1 + 0.16 * sq;
+        scaleY = 1 - 0.15 * sq;
+      }
+
+      ctx.translate(cx, bottomY + bobY);
+      ctx.rotate(tilt);
+      ctx.scale(scaleX, scaleY);
+
+      // Articulated brass legs/boots
+      ctx.strokeStyle = "#cfa255";
+      ctx.lineWidth = 3.5;
+      ctx.lineCap = "round";
+      const leftHipX = -5;
+      const rightHipX = 5;
+      const legSwing = anim === "walking" ? stride * 7 : anim === "jumping" ? 3 : anim === "falling" ? -3 : 0;
+
       ctx.beginPath();
-      ctx.roundRect(cx - 14, cy, 28, 40, 8);
+      ctx.moveTo(leftHipX, -11);
+      ctx.lineTo(leftHipX - legSwing, -1);
+      ctx.moveTo(rightHipX, -11);
+      ctx.lineTo(rightHipX + legSwing, -1);
+      ctx.stroke();
+
+      // Brass boots
+      ctx.fillStyle = "#e9c46a";
+      ctx.fillRect(leftHipX - legSwing - 3.5, -3, 7, 3.5);
+      ctx.fillRect(rightHipX + legSwing - 3.5, -3, 7, 3.5);
+
+      // Copper coil backpack behind torso
+      ctx.fillStyle = "#c96f3b";
+      ctx.strokeStyle = "#7f3c18";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(-facing * 14 - 4, -30, 8, 16, 2);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = "#b7e4c7";
+      // Main glass-and-brass terrarium torso
+      ctx.fillStyle = "#16382b";
+      ctx.strokeStyle = "#e9c46a";
+      ctx.lineWidth = 2.2;
       ctx.beginPath();
-      ctx.arc(cx, cy + 16, 6, 0, Math.PI * 2);
+      ctx.roundRect(-12, -35, 24, 25, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // Glowing pressed-flora core inside glass chamber
+      ctx.fillStyle = anim === "jumping" ? "#d8f3dc" : "#74c69d";
+      ctx.beginPath();
+      ctx.arc(facing * 2, -23, 5.5, 0, Math.PI * 2);
       ctx.fill();
 
-      if (appState === GAME_CONFIG.STATES.READY || appState === GAME_CONFIG.STATES.PLAYING) {
+      // Visor eye glint indicating facing direction
+      ctx.fillStyle = "#fff3b0";
+      ctx.beginPath();
+      ctx.arc(facing * 6, -28, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Articulated brass arm
+      ctx.save();
+      ctx.translate(facing * 3, -24);
+      ctx.rotate(armAngle);
+      ctx.strokeStyle = "#e9c46a";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(facing * 7, 9);
+      ctx.stroke();
+      ctx.restore();
+
+      // Botanical sprout antenna on crown
+      ctx.save();
+      ctx.translate(0, -35);
+      ctx.rotate(leafSweep);
+      ctx.strokeStyle = "#52b788";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, -8);
+      ctx.stroke();
+
+      ctx.fillStyle = "#95d5b2";
+      ctx.beginPath();
+      ctx.ellipse(-4, -9, 5, 2.6, -0.4, 0, Math.PI * 2);
+      ctx.ellipse(4, -10, 5, 2.6, 0.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.restore();
+
+      if (appState === GAME_CONFIG.STATES.READY) {
+        ctx.save();
         ctx.fillStyle = "rgba(237, 247, 241, 0.9)";
         ctx.font = "600 10px ui-monospace, SFMono-Regular, Consolas, monospace";
         ctx.textAlign = "center";
-        ctx.fillText("AUTOMATON", cx, cy - 10);
+        ctx.fillText("AUTOMATON READY", cx, player.y - 12);
+        ctx.restore();
       }
-      ctx.restore();
     }
 
     _drawPollenMotes(ctx) {
@@ -1248,11 +1434,20 @@
         id: blueprint.id,
         blueprint,
         player: {
-          x: blueprint.spawn.x,
+          x: blueprint.spawn.x - 14,
           y: blueprint.spawn.y,
+          w: 28,
+          h: 42,
           vx: 0,
           vy: 0,
+          facing: 1,
           grounded: false,
+          coyoteTimer: 0,
+          jumpBufferTimer: 0,
+          animState: "idle",
+          animTime: 0,
+          landingSquash: 0,
+          interactPulse: 0,
           status: "Nominal · Ready"
         },
         objectives: {
@@ -1289,7 +1484,200 @@
   }
 
   /* -------------------------------------------------------------------------
-   * 8. Game Engine & HUD Coordinator
+   * 8. Player Controller (Smooth Easy-Difficulty Movement, Jump & Collisions)
+   * ---------------------------------------------------------------------- */
+  class PlayerController {
+    constructor(audioManager) {
+      this.audio = audioManager;
+      this.bounds = Object.freeze({
+        leftWall: 36,
+        rightWall: GAME_CONFIG.LOGICAL_WIDTH - 36,
+        ceiling: 12,
+        floor: GAME_CONFIG.LOGICAL_HEIGHT - 30
+      });
+      this.physics = Object.freeze({
+        moveSpeed: 295,
+        groundAccel: 2400,
+        groundDecel: 2200,
+        airAccel: 1850,
+        airDecel: 950,
+        gravity: 1350,
+        jumpVelocity: -640,
+        maxFallSpeed: 760,
+        coyoteTime: 0.12,
+        jumpBufferTime: 0.12
+      });
+    }
+
+    _moveToward(current, target, maxDelta) {
+      if (Math.abs(target - current) <= maxDelta) return target;
+      return current + Math.sign(target - current) * maxDelta;
+    }
+
+    _aabbOverlaps(ax, ay, aw, ah, bx, by, bw, bh) {
+      return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+    }
+
+    _getSolidPlatforms(runtimeLevel) {
+      const collapsed = new Set(
+        (runtimeLevel.unstableTiles || [])
+          .filter((tile) => tile.status === "collapsed")
+          .map((tile) => tile.platformIndex)
+      );
+      return runtimeLevel.blueprint.platforms.filter((_, index) => !collapsed.has(index));
+    }
+
+    update(runtimeLevel, input, dt) {
+      const player = runtimeLevel.player;
+      const p = this.physics;
+      const b = this.bounds;
+
+      // 1. Horizontal input & smooth velocity interpolation
+      const moveDir = (input.isRightDown() ? 1 : 0) - (input.isLeftDown() ? 1 : 0);
+      if (moveDir !== 0) {
+        player.facing = moveDir;
+      }
+
+      const targetVx = moveDir * p.moveSpeed;
+      const accel = player.grounded
+        ? moveDir !== 0
+          ? p.groundAccel
+          : p.groundDecel
+        : moveDir !== 0
+          ? p.airAccel
+          : p.airDecel;
+      player.vx = this._moveToward(player.vx, targetVx, accel * dt);
+
+      // 2. Coyote time & jump buffering for forgiving Easy-difficulty jumping
+      player.coyoteTimer = player.grounded
+        ? p.coyoteTime
+        : Math.max(0, player.coyoteTimer - dt);
+
+      if (input.consumeJumpPressed()) {
+        player.jumpBufferTimer = p.jumpBufferTime;
+      } else {
+        player.jumpBufferTimer = Math.max(0, player.jumpBufferTimer - dt);
+      }
+
+      if (player.jumpBufferTimer > 0 && player.coyoteTimer > 0) {
+        player.vy = p.jumpVelocity;
+        player.grounded = false;
+        player.coyoteTimer = 0;
+        player.jumpBufferTimer = 0;
+        this.audio.playCue("jump");
+      }
+
+      if (input.consumeJumpReleased() && player.vy < -220) {
+        player.vy *= 0.68;
+      }
+
+      // 3. Gravity
+      player.vy = Math.min(p.maxFallSpeed, player.vy + p.gravity * dt);
+
+      const solids = this._getSolidPlatforms(runtimeLevel);
+
+      // 4. Horizontal movement + wall & solid platform collision
+      player.x += player.vx * dt;
+      if (player.x < b.leftWall) {
+        player.x = b.leftWall;
+        player.vx = 0;
+      } else if (player.x + player.w > b.rightWall) {
+        player.x = b.rightWall - player.w;
+        player.vx = 0;
+      }
+
+      for (const plat of solids) {
+        if (this._aabbOverlaps(player.x, player.y, player.w, player.h, plat.x, plat.y, plat.w, plat.h)) {
+          if (player.vx > 0) {
+            player.x = plat.x - player.w;
+            player.vx = 0;
+          } else if (player.vx < 0) {
+            player.x = plat.x + plat.w;
+            player.vx = 0;
+          }
+        }
+      }
+
+      // 5. Vertical movement + ground detection & solid platform collision
+      const wasGrounded = player.grounded;
+      player.grounded = false;
+      player.y += player.vy * dt;
+
+      if (player.y < b.ceiling) {
+        player.y = b.ceiling;
+        player.vy = 0;
+      }
+
+      if (player.y + player.h >= b.floor) {
+        player.y = b.floor - player.h;
+        player.vy = 0;
+        player.grounded = true;
+      }
+
+      for (const plat of solids) {
+        if (this._aabbOverlaps(player.x, player.y, player.w, player.h, plat.x, plat.y, plat.w, plat.h)) {
+          if (player.vy >= 0) {
+            player.y = plat.y - player.h;
+            player.vy = 0;
+            player.grounded = true;
+          } else {
+            player.y = plat.y + plat.h;
+            player.vy = 0;
+          }
+        }
+      }
+
+      if (!wasGrounded && player.grounded) {
+        player.landingSquash = 0.14;
+      }
+
+      // 6. Animation state & timers
+      player.animTime += dt;
+      player.landingSquash = Math.max(0, player.landingSquash - dt);
+      player.interactPulse = Math.max(0, player.interactPulse - dt);
+
+      if (!player.grounded) {
+        player.animState = player.vy < 0 ? "jumping" : "falling";
+      } else if (Math.abs(player.vx) > 18) {
+        player.animState = "walking";
+      } else {
+        player.animState = "idle";
+      }
+
+      const statusLabels = {
+        idle: "Nominal · Idle",
+        walking: "Nominal · Walking",
+        jumping: "Nominal · Jumping",
+        falling: "Nominal · Falling"
+      };
+      player.status = statusLabels[player.animState];
+    }
+
+    interact(runtimeLevel) {
+      const player = runtimeLevel.player;
+      player.interactPulse = 0.45;
+      this.audio.playCue("interact");
+
+      const px = player.x + player.w * 0.5;
+      const py = player.y + player.h * 0.5;
+      const range = 76;
+
+      for (const sol of runtimeLevel.solenoids) {
+        const dx = sol.x + 24 - px;
+        const dy = sol.y + 15 - py;
+        if (Math.hypot(dx, dy) <= range) {
+          sol.energized = !sol.energized;
+          this.audio.playCue("solenoid");
+          return { type: "solenoid", target: sol };
+        }
+      }
+
+      return { type: "pulse" };
+    }
+  }
+
+  /* -------------------------------------------------------------------------
+   * 9. Game Engine & HUD Coordinator
    * ---------------------------------------------------------------------- */
   class GameEngine {
     constructor() {
@@ -1335,6 +1723,7 @@
       this.audio = new AudioManager();
       this.levels = new LevelRegistry();
       this.stateManager = new GameStateManager(this.levels);
+      this.playerController = new PlayerController(this.audio);
       this.renderer = new ConservatoryRenderer(
         this.canvas,
         this.stageWrapper,
@@ -1507,15 +1896,17 @@
           this.stateManager.changeState(GAME_CONFIG.STATES.PLAYING);
         }
       } else if (action === "TOGGLE_PAUSE") {
-        this.togglePause();
-      } else if (action === "TOGGLE_WINGS_OR_TITLE") {
-        if (current === GAME_CONFIG.STATES.PLAYING) {
-          this.stateManager.changeState(GAME_CONFIG.STATES.PAUSED);
-        } else if (current === GAME_CONFIG.STATES.PAUSED) {
-          this.stateManager.changeState(GAME_CONFIG.STATES.PLAYING);
+        if (current === GAME_CONFIG.STATES.PLAYING || current === GAME_CONFIG.STATES.PAUSED) {
+          this.togglePause();
         } else if (current === GAME_CONFIG.STATES.LEVEL_SELECTION) {
           this.stateManager.changeState(GAME_CONFIG.STATES.MAIN_MENU);
-        } else if (current === GAME_CONFIG.STATES.READY) {
+        }
+      } else if (action === "INTERACT") {
+        if (current === GAME_CONFIG.STATES.PLAYING) {
+          this.playerController.interact(this.stateManager.getRuntimeLevel());
+        }
+      } else if (action === "TOGGLE_MENU") {
+        if (current === GAME_CONFIG.STATES.READY || current === GAME_CONFIG.STATES.PAUSED) {
           this.stateManager.resetState(GAME_CONFIG.STATES.MAIN_MENU, 1);
         }
       } else if (action === "REINIT_WING") {
@@ -1568,6 +1959,10 @@
       } else if (currentState === GAME_CONFIG.STATES.GAME_OVER) {
         this.gameoverReason.textContent =
           payload.reason || `Contamination reached critical levels in ${bp.wingCode}.`;
+      }
+
+      if (currentState === GAME_CONFIG.STATES.PLAYING) {
+        this.input.clearTransient();
       }
 
       this._syncHUD(runtimeLevel);
@@ -1642,11 +2037,21 @@
     }
 
     _fixedUpdate(dt) {
-      if (this.stateManager.getState() === GAME_CONFIG.STATES.PAUSED) {
+      const state = this.stateManager.getState();
+      if (state === GAME_CONFIG.STATES.PAUSED) {
         return;
       }
       this.elapsed += dt;
       this.renderer.updateMotes(dt);
+
+      if (state === GAME_CONFIG.STATES.PLAYING) {
+        const runtimeLevel = this.stateManager.getRuntimeLevel();
+        const prevStatus = runtimeLevel.player.status;
+        this.playerController.update(runtimeLevel, this.input, dt);
+        if (runtimeLevel.player.status !== prevStatus) {
+          this.hudPlayerStatus.textContent = runtimeLevel.player.status;
+        }
+      }
     }
 
     _updateFps(dt) {
