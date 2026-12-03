@@ -913,8 +913,19 @@
 
     return rawWings.map((wing) => {
       const generated = PlatformSystem.buildLayout(wing.platformLayout);
+      const unstableCount = (wing.platformLayout.segments || []).filter((s) => s.unstable).length;
+      const sporeCount = (wing.sporeAnchors || []).length;
+      const solLabel = `${wing.solenoids.length} solenoid${wing.solenoids.length === 1 ? "" : "s"}`;
+      const lockLabel = `${wing.pinLocks.length} pin-lock${wing.pinLocks.length === 1 ? "" : "s"}`;
+      const hazardBits = [];
+      if (unstableCount > 0) hazardBits.push(`${unstableCount} unstable tile${unstableCount === 1 ? "" : "s"}`);
+      if (sporeCount > 0) hazardBits.push(`${sporeCount} spore zone${sporeCount === 1 ? "" : "s"}`);
+      const objectiveText = wing.isFinalLevel
+        ? `Harmonize ${solLabel}, unlock ${lockLabel} & reach final arch`
+        : `Align & pulse ${solLabel} to unlock ${lockLabel}${hazardBits.length ? ` (${hazardBits.join(", ")})` : ""} & exit`;
       return {
         ...wing,
+        objectiveText,
         platforms: generated.platforms,
         gaps: generated.gaps
       };
@@ -3410,7 +3421,152 @@
   }
 
   /* -------------------------------------------------------------------------
-   * 13. Game Engine & HUD Coordinator
+   * 13. Level Progression & LocalStorage Persistence Manager
+   * ---------------------------------------------------------------------- */
+  class ProgressionManager {
+    constructor(
+      totalLevels = GAME_CONFIG.TOTAL_LEVELS,
+      storageKey = "pressed_flora_solenoid_progress_v1"
+    ) {
+      this.totalLevels = totalLevels;
+      this.storageKey = storageKey;
+      this.unlockedLevels = new Set([1]);
+      this.completedLevels = new Set();
+      this.currentLevelId = 1;
+      this._load();
+    }
+
+    _normalize() {
+      const validIds = (set) =>
+        [...set].filter((id) => Number.isInteger(id) && id >= 1 && id <= this.totalLevels);
+
+      const cleanCompleted = new Set(validIds(this.completedLevels));
+      const cleanUnlocked = new Set([1, ...validIds(this.unlockedLevels)]);
+
+      for (let id = 1; id < this.totalLevels; id += 1) {
+        if (cleanCompleted.has(id)) {
+          cleanUnlocked.add(id + 1);
+        }
+      }
+
+      this.completedLevels = cleanCompleted;
+      this.unlockedLevels = cleanUnlocked;
+
+      if (!Number.isInteger(this.currentLevelId) || !this.unlockedLevels.has(this.currentLevelId)) {
+        this.currentLevelId = this.getHighestUnlocked();
+      }
+    }
+
+    _load() {
+      try {
+        const raw = global.localStorage ? global.localStorage.getItem(this.storageKey) : null;
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            if (Array.isArray(parsed.unlockedLevels)) {
+              this.unlockedLevels = new Set(parsed.unlockedLevels.map(Number));
+            }
+            if (Array.isArray(parsed.completedLevels)) {
+              this.completedLevels = new Set(parsed.completedLevels.map(Number));
+            }
+            if (typeof parsed.currentLevelId === "number") {
+              this.currentLevelId = parsed.currentLevelId;
+            }
+          }
+        }
+      } catch (_err) {
+        // Fallback cleanly to default progress when storage is unavailable
+      }
+      this._normalize();
+    }
+
+    _save() {
+      this._normalize();
+      const payload = {
+        version: 1,
+        currentLevelId: this.currentLevelId,
+        unlockedLevels: [...this.unlockedLevels].sort((a, b) => a - b),
+        completedLevels: [...this.completedLevels].sort((a, b) => a - b)
+      };
+      try {
+        if (global.localStorage) {
+          global.localStorage.setItem(this.storageKey, JSON.stringify(payload));
+        }
+      } catch (_err) {
+        // Ignore storage write errors in restricted browsing modes
+      }
+    }
+
+    isUnlocked(levelId) {
+      return this.unlockedLevels.has(Number(levelId));
+    }
+
+    isCompleted(levelId) {
+      return this.completedLevels.has(Number(levelId));
+    }
+
+    setCurrentLevel(levelId) {
+      const id = Number(levelId);
+      if (!this.isUnlocked(id)) return false;
+      this.currentLevelId = id;
+      this._save();
+      return true;
+    }
+
+    completeLevel(levelId) {
+      const id = Number(levelId);
+      if (!Number.isInteger(id) || id < 1 || id > this.totalLevels) {
+        return { newlyUnlocked: null };
+      }
+      this.completedLevels.add(id);
+      let newlyUnlocked = null;
+      if (id < this.totalLevels) {
+        const nextId = id + 1;
+        if (!this.unlockedLevels.has(nextId)) {
+          newlyUnlocked = nextId;
+          this.currentLevelId = nextId;
+        }
+        this.unlockedLevels.add(nextId);
+      } else {
+        this.currentLevelId = id;
+      }
+      this._save();
+      return { newlyUnlocked };
+    }
+
+    getHighestUnlocked() {
+      let highest = 1;
+      for (const id of this.unlockedLevels) {
+        if (id > highest && id <= this.totalLevels) {
+          highest = id;
+        }
+      }
+      return highest;
+    }
+
+    getSummary(activeLevelId = this.currentLevelId) {
+      return {
+        currentLevelId: activeLevelId,
+        unlockedCount: this.unlockedLevels.size,
+        completedCount: this.completedLevels.size,
+        lockedCount: Math.max(0, this.totalLevels - this.unlockedLevels.size),
+        totalLevels: this.totalLevels,
+        highestUnlocked: this.getHighestUnlocked(),
+        unlockedLevels: [...this.unlockedLevels].sort((a, b) => a - b),
+        completedLevels: [...this.completedLevels].sort((a, b) => a - b)
+      };
+    }
+
+    resetProgress() {
+      this.unlockedLevels = new Set([1]);
+      this.completedLevels = new Set();
+      this.currentLevelId = 1;
+      this._save();
+    }
+  }
+
+  /* -------------------------------------------------------------------------
+   * 14. Game Engine & HUD Coordinator
    * ---------------------------------------------------------------------- */
   class GameEngine {
     constructor() {
@@ -3445,6 +3601,8 @@
 
       // HUD elements
       this.hudLevel = document.getElementById("hud-level");
+      this.hudObjective = document.getElementById("hud-objective");
+      this.hudCompletionStatus = document.getElementById("hud-completion-status");
       this.hudContaminationValue = document.getElementById("hud-contamination-value");
       this.hudContaminationFill = document.getElementById("hud-contamination-fill");
       this.hudContaminationWrap = document.getElementById("hud-contamination-bar-wrap");
@@ -3452,12 +3610,18 @@
       this.hudPinLocksPips = document.getElementById("hud-pinlocks-pips");
       this.hudPlayerStatus = document.getElementById("hud-player-status");
 
+      this.btnEnterConservatory = document.getElementById("btn-enter-conservatory");
+      this.menuProgressSummary = document.getElementById("menu-progress-summary");
+      this.wingsProgressSummary = document.getElementById("wings-progress-summary");
+      this.btnResetProgress = document.getElementById("btn-reset-progress");
+
       this.btnAudio = document.getElementById("btn-audio");
 
       this.assets = new AssetManager();
       this.audio = new AudioManager();
       this.platformSystem = new PlatformSystem();
       this.levels = new LevelRegistry(this.platformSystem);
+      this.progression = new ProgressionManager(GAME_CONFIG.TOTAL_LEVELS);
       this.stateManager = new GameStateManager(this.levels);
       this.playerController = new PlayerController(this.audio, this.platformSystem);
       this.pinLockSystem = new PinLockSystem(this.audio);
@@ -3497,7 +3661,8 @@
       this._observeResize();
 
       this._handleResize();
-      this.stateManager.resetState(GAME_CONFIG.STATES.MAIN_MENU, 1);
+      this.stateManager.resetState(GAME_CONFIG.STATES.MAIN_MENU, this.progression.currentLevelId);
+      this._syncProgressionUI();
       this._startLoop();
     }
 
@@ -3517,8 +3682,17 @@
     }
 
     _bindUIEvents() {
-      document.getElementById("btn-enter-conservatory").addEventListener("click", () => {
-        this.loadWing(1);
+      this.btnEnterConservatory.addEventListener("click", () => {
+        this.loadWing(this.progression.currentLevelId);
+      });
+
+      this.btnResetProgress.addEventListener("click", () => {
+        this.audio.playCue("select");
+        this.progression.resetProgress();
+        this._buildWingSelectorCards();
+        this._syncProgressionUI();
+        this.stateManager.resetState(GAME_CONFIG.STATES.LEVEL_SELECTION, 1);
+        this._setStatus("Progression Reset · Wing 01 Unlocked");
       });
 
       document.getElementById("btn-open-wing-select").addEventListener("click", () => {
@@ -3559,7 +3733,7 @@
       });
 
       document.getElementById("btn-menu-paused").addEventListener("click", () => {
-        this.stateManager.resetState(GAME_CONFIG.STATES.MAIN_MENU, 1);
+        this.stateManager.resetState(GAME_CONFIG.STATES.MAIN_MENU, this.progression.currentLevelId);
       });
 
       this.btnNextWing.addEventListener("click", () => {
@@ -3567,7 +3741,7 @@
         if (nextId <= GAME_CONFIG.TOTAL_LEVELS) {
           this.loadWing(nextId);
         } else {
-          this.stateManager.resetState(GAME_CONFIG.STATES.MAIN_MENU, 1);
+          this.stateManager.resetState(GAME_CONFIG.STATES.MAIN_MENU, this.progression.currentLevelId);
         }
       });
 
@@ -3576,7 +3750,7 @@
       });
 
       document.getElementById("btn-menu-complete").addEventListener("click", () => {
-        this.stateManager.resetState(GAME_CONFIG.STATES.MAIN_MENU, 1);
+        this.stateManager.resetState(GAME_CONFIG.STATES.MAIN_MENU, this.progression.currentLevelId);
       });
 
       document.getElementById("btn-retry-wing").addEventListener("click", () => {
@@ -3588,7 +3762,7 @@
       });
 
       document.getElementById("btn-menu-gameover").addEventListener("click", () => {
-        this.stateManager.resetState(GAME_CONFIG.STATES.MAIN_MENU, 1);
+        this.stateManager.resetState(GAME_CONFIG.STATES.MAIN_MENU, this.progression.currentLevelId);
       });
 
       this.btnAudio.addEventListener("click", () => {
@@ -3629,30 +3803,88 @@
 
     _buildWingSelectorCards() {
       this.wingGrid.innerHTML = "";
+      const activeId = this.stateManager.activeLevelId;
       for (const level of this.levels.getAll()) {
+        const unlocked = this.progression.isUnlocked(level.id);
+        const completed = this.progression.isCompleted(level.id);
+        const isCurrent = level.id === activeId;
+
         const card = document.createElement("button");
         card.type = "button";
         card.className = "wing-card";
         card.dataset.levelId = String(level.id);
+        card.disabled = !unlocked;
+        if (!unlocked) card.classList.add("is-locked");
+        if (completed) card.classList.add("is-completed");
+        if (isCurrent) card.classList.add("is-active");
+        card.setAttribute("aria-disabled", String(!unlocked));
+
+        const badges = [];
+        if (isCurrent) {
+          badges.push('<span class="wing-badge wing-badge--current">Current</span>');
+        }
+        if (completed) {
+          badges.push('<span class="wing-badge wing-badge--completed">Completed &#10003;</span>');
+        } else if (unlocked) {
+          badges.push('<span class="wing-badge wing-badge--unlocked">Unlocked</span>');
+        } else {
+          badges.push('<span class="wing-badge wing-badge--locked">Locked</span>');
+        }
+
+        const actionMeta = completed
+          ? "Replay Available"
+          : unlocked
+          ? "Ready to Play"
+          : `Complete Wing 0${level.id - 1} to Unlock`;
+
         card.innerHTML = `
-          <span class="wing-card-code">${level.wingCode} &middot; ${level.floraSpecies}</span>
+          <div class="wing-card-top">
+            <span class="wing-card-code">${level.wingCode} &middot; ${level.floraSpecies}</span>
+            <span class="wing-card-badges">${badges.join("")}</span>
+          </div>
           <span class="wing-card-name">${level.name}</span>
-          <span class="wing-card-meta">${level.solenoids.length} Solenoid(s) &middot; ${level.pinLocks.length} Pin-Lock(s)</span>
+          <span class="wing-card-objective">${level.objectiveText}</span>
+          <span class="wing-card-meta">${actionMeta}</span>
         `;
-        card.addEventListener("click", () => this.loadWing(level.id));
+
+        card.addEventListener("click", () => {
+          if (this.progression.isUnlocked(level.id)) {
+            this.loadWing(level.id);
+          }
+        });
         this.wingGrid.appendChild(card);
       }
-      this._highlightActiveWingCard();
+      this._syncProgressionUI();
     }
 
     _highlightActiveWingCard() {
-      const cards = this.wingGrid.querySelectorAll(".wing-card");
-      cards.forEach((card) => {
-        card.classList.toggle(
-          "is-active",
-          Number(card.dataset.levelId) === this.stateManager.activeLevelId
-        );
-      });
+      this._buildWingSelectorCards();
+    }
+
+    _syncProgressionUI() {
+      const summary = this.progression.getSummary(this.stateManager.activeLevelId);
+      const currentBp = this.levels.getById(summary.currentLevelId);
+      const continueBp = this.levels.getById(this.progression.currentLevelId);
+
+      if (this.btnEnterConservatory) {
+        const hasProgress = summary.completedCount > 0 || this.progression.currentLevelId > 1;
+        this.btnEnterConservatory.textContent = hasProgress
+          ? `Continue ${continueBp.wingCode}`
+          : "Enter Wing 01";
+      }
+
+      const summaryText =
+        `Current: ${currentBp.wingCode} · ` +
+        `Unlocked: ${summary.unlockedCount} / ${summary.totalLevels} · ` +
+        `Completed: ${summary.completedCount} / ${summary.totalLevels} · ` +
+        `Locked: ${summary.lockedCount}`;
+
+      if (this.menuProgressSummary) {
+        this.menuProgressSummary.textContent = summaryText;
+      }
+      if (this.wingsProgressSummary) {
+        this.wingsProgressSummary.textContent = summaryText;
+      }
     }
 
     _handleInputAction(action, payload) {
@@ -3660,7 +3892,7 @@
 
       if (action === "START_OR_CONFIRM") {
         if (current === GAME_CONFIG.STATES.MAIN_MENU) {
-          this.loadWing(this.stateManager.activeLevelId);
+          this.loadWing(this.progression.currentLevelId);
         } else if (current === GAME_CONFIG.STATES.READY) {
           this.stateManager.changeState(GAME_CONFIG.STATES.PLAYING);
         }
@@ -3681,7 +3913,7 @@
         }
       } else if (action === "TOGGLE_MENU") {
         if (current === GAME_CONFIG.STATES.READY || current === GAME_CONFIG.STATES.PAUSED) {
-          this.stateManager.resetState(GAME_CONFIG.STATES.MAIN_MENU, 1);
+          this.stateManager.resetState(GAME_CONFIG.STATES.MAIN_MENU, this.progression.currentLevelId);
         }
       } else if (action === "REINIT_WING") {
         this.loadWing(this.stateManager.activeLevelId);
@@ -3700,8 +3932,15 @@
     }
 
     loadWing(levelId) {
+      if (!this.progression.isUnlocked(levelId)) {
+        this.audio.playCue("bump");
+        this._setStatus(`Wing 0${levelId} Locked · Complete Wing 0${levelId - 1} First`);
+        return false;
+      }
+      this.progression.setCurrentLevel(levelId);
       this.audio.playCue("select");
       this.stateManager.resetState(GAME_CONFIG.STATES.READY, levelId);
+      return true;
     }
 
     _onStateChanged({ currentState, payload, runtimeLevel }) {
@@ -3722,12 +3961,10 @@
 
       const bp = runtimeLevel.blueprint;
       if (currentState === GAME_CONFIG.STATES.READY) {
-        this.readyWingKicker.textContent = `${bp.wingCode} · ${bp.floraSpecies}`;
+        const alreadyCompleted = this.progression.isCompleted(bp.id);
+        this.readyWingKicker.textContent = `${bp.wingCode} · ${bp.floraSpecies} · ${alreadyCompleted ? "Completed (Replay)" : "Unlocked"}`;
         this.readyWingTitle.textContent = bp.name;
-        this.readyWingObjectives.textContent =
-          `${runtimeLevel.objectives.totalPinLocks} pin-lock(s), ` +
-          `${runtimeLevel.solenoids.length} solenoid(s), and ` +
-          `${runtimeLevel.unstableTiles.length} unstable tile(s) initialized fresh.`;
+        this.readyWingObjectives.textContent = `Objective: ${bp.objectiveText}.`;
       } else if (currentState === GAME_CONFIG.STATES.LEVEL_COMPLETE) {
         const isFinalVictory = Boolean(bp.isFinalLevel);
         this.completeCard.classList.toggle("is-victory", isFinalVictory);
@@ -3775,6 +4012,31 @@
       const bp = runtimeLevel.blueprint;
       this.hudLevel.textContent = `${bp.wingCode} · ${bp.name}`;
 
+      const activatedCount = runtimeLevel.objectives.pinLocksActivated;
+      const totalLocks = runtimeLevel.objectives.totalPinLocks;
+      const energizedCount = runtimeLevel.solenoids.filter((sol) => sol.energized).length;
+
+      if (this.hudObjective) {
+        this.hudObjective.textContent = runtimeLevel.objectives.exitUnlocked
+          ? bp.isFinalLevel
+            ? "Exit Unlocked · Reach Final Arch"
+            : "Exit Unlocked · Enter Wing Gate"
+          : `Pin-Locks ${activatedCount}/${totalLocks} · Solenoids ${energizedCount}/${runtimeLevel.solenoids.length}`;
+      }
+
+      if (this.hudCompletionStatus) {
+        const isCompleted = this.progression.isCompleted(bp.id);
+        this.hudCompletionStatus.classList.toggle("is-completed", isCompleted);
+        if (isCompleted) {
+          this.hudCompletionStatus.textContent =
+            this.stateManager.getState() === GAME_CONFIG.STATES.LEVEL_COMPLETE
+              ? "Completed ✓"
+              : "Completed ✓ · Replay";
+        } else {
+          this.hudCompletionStatus.textContent = "Unlocked · Incomplete";
+        }
+      }
+
       const contam = Math.round(runtimeLevel.contamination.current);
       this.hudContaminationValue.textContent = `${contam}%`;
       this.hudContaminationFill.style.width = `${contam}%`;
@@ -3784,8 +4046,6 @@
         Boolean(runtimeLevel.contamination.inDanger || contam >= 75)
       );
 
-      const activatedCount = runtimeLevel.objectives.pinLocksActivated;
-      const totalLocks = runtimeLevel.objectives.totalPinLocks;
       this.hudPinLocksValue.textContent = `${activatedCount} / ${totalLocks}`;
 
       this.hudPinLocksPips.innerHTML = "";
@@ -3873,14 +4133,17 @@
         }
 
         if (reachedExit) {
+          const { newlyUnlocked } = this.progression.completeLevel(runtimeLevel.id);
+          this._buildWingSelectorCards();
           if (runtimeLevel.blueprint.isFinalLevel) {
             this.audio.playVictoryFanfare();
             this.renderer.spawnVictoryPetals();
           } else {
             this.audio.playCue("chime");
           }
+          const unlockNote = newlyUnlocked ? ` · Wing 0${newlyUnlocked} Unlocked!` : "";
           this.stateManager.changeState(GAME_CONFIG.STATES.LEVEL_COMPLETE, {
-            summary: `${runtimeLevel.blueprint.floraSpecies} preserved · All ${runtimeLevel.objectives.totalPinLocks} pin-lock(s) energized.`
+            summary: `${runtimeLevel.blueprint.floraSpecies} preserved · All ${runtimeLevel.objectives.totalPinLocks} pin-lock(s) energized${unlockNote}`
           });
         }
       }
@@ -3905,6 +4168,7 @@
     const engine = new GameEngine();
     global.PressedFloraSolenoid = {
       engine,
+      progression: engine.progression,
       stateManager: engine.stateManager,
       platformSystem: engine.platformSystem,
       playerController: engine.playerController,

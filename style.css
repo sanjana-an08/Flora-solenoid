@@ -184,6 +184,24 @@ body {
   box-shadow: 0 0 6px rgba(82, 183, 136, 0.75);
 }
 
+.hud-item--objective {
+  min-width: 175px;
+}
+
+.hud-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--brass-bright);
+  white-space: nowrap;
+}
+
+.hud-status-pill.is-completed {
+  color: var(--flora-mint);
+}
+
 .status-chip {
   display: inline-flex;
   align-items: center;
@@ -380,12 +398,35 @@ kbd {
   backdrop-filter: blur(8px);
 }
 
+.menu-progress-summary {
+  margin: 0 0 12px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  color: var(--flora-mint);
+  background: rgba(82, 183, 136, 0.1);
+  border: 1px solid rgba(116, 198, 157, 0.25);
+}
+
 .wing-panel-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 12px;
+}
+
+.wing-panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.wing-progress-summary {
+  margin: 4px 0 0;
+  font-size: 0.78rem;
+  color: var(--flora-mint);
 }
 
 .wing-panel-title {
@@ -402,6 +443,9 @@ kbd {
 }
 
 .wing-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
   text-align: left;
   cursor: pointer;
   padding: 10px 12px;
@@ -409,14 +453,83 @@ kbd {
   border: 1px solid rgba(116, 198, 157, 0.28);
   background: rgba(216, 243, 220, 0.05);
   color: var(--text-primary);
-  transition: border-color 0.15s ease, transform 0.12s ease, background 0.15s ease;
+  transition: border-color 0.15s ease, transform 0.12s ease, background 0.15s ease, opacity 0.15s ease;
 }
 
-.wing-card:hover,
+.wing-card:hover:not(:disabled),
 .wing-card.is-active {
   border-color: var(--brass-bright);
   background: rgba(233, 196, 106, 0.12);
   transform: translateY(-1px);
+}
+
+.wing-card.is-completed {
+  border-color: rgba(82, 183, 136, 0.65);
+  background: rgba(82, 183, 136, 0.1);
+}
+
+.wing-card.is-locked {
+  cursor: not-allowed;
+  opacity: 0.56;
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(6, 16, 13, 0.65);
+}
+
+.wing-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.wing-card-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.wing-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.wing-badge--current {
+  color: #10241c;
+  background: var(--brass-bright);
+  border-color: var(--brass-bright);
+}
+
+.wing-badge--completed {
+  color: #0b2419;
+  background: var(--flora-mint);
+  border-color: var(--flora-mint);
+}
+
+.wing-badge--unlocked {
+  color: var(--brass-bright);
+  background: rgba(233, 196, 106, 0.14);
+  border-color: rgba(233, 196, 106, 0.45);
+}
+
+.wing-badge--locked {
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.wing-card-objective {
+  display: block;
+  font-size: 0.71rem;
+  line-height: 1.3;
+  color: rgba(235, 245, 238, 0.86);
+  margin-top: 2px;
 }
 
 .wing-card-code {

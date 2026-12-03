@@ -31,6 +31,16 @@
           <span id="hud-level" class="hud-value">Wing 01 &middot; Botanical Basics</span>
         </div>
 
+        <div class="hud-item hud-item--objective">
+          <span class="hud-label">Level Objective</span>
+          <span id="hud-objective" class="hud-value">Activate 0 / 1 Pin-Locks &amp; Exit</span>
+        </div>
+
+        <div class="hud-item">
+          <span class="hud-label">Completion Status</span>
+          <span id="hud-completion-status" class="hud-status-pill">Unlocked &middot; Incomplete</span>
+        </div>
+
         <div class="hud-item hud-item--meter">
           <div class="hud-meter-head">
             <span class="hud-label">Contamination</span>
@@ -99,6 +109,9 @@
               Explore a Victorian glass conservatory of hanging vines, blooming flora,
               brass catwalks, electromagnetic solenoids, and precision pin-lock gates.
             </p>
+            <p id="menu-progress-summary" class="menu-progress-summary">
+              Current: Wing 01 &middot; Unlocked: 1 / 8 &middot; Completed: 0 / 8
+            </p>
             <div class="card-actions">
               <button id="btn-enter-conservatory" class="brass-btn brass-btn--primary" type="button">
                 Enter Wing 01
@@ -120,10 +133,16 @@
           <div class="wing-panel">
             <div class="wing-panel-head">
               <div>
-                <p class="card-kicker">Conservatory Blueprint</p>
+                <p class="card-kicker">Conservatory Blueprint &middot; Progression</p>
                 <h2 class="wing-panel-title">Select Conservatory Wing (1–8)</h2>
+                <p id="wings-progress-summary" class="wing-progress-summary">
+                  Current: Wing 01 &middot; Unlocked: 1 / 8 &middot; Completed: 0 / 8
+                </p>
               </div>
-              <button id="btn-close-wings" class="brass-btn brass-btn--ghost" type="button">Back</button>
+              <div class="wing-panel-actions">
+                <button id="btn-reset-progress" class="brass-btn brass-btn--ghost" type="button">Reset Progress</button>
+                <button id="btn-close-wings" class="brass-btn brass-btn--ghost" type="button">Back</button>
+              </div>
             </div>
             <div id="wing-grid" class="wing-grid" role="list"></div>
           </div>
@@ -136,6 +155,9 @@
             <h2 id="ready-wing-title" class="card-title">Atrium of First Sprouts</h2>
             <p id="ready-wing-objectives" class="card-copy">
               Objectives, solenoids, unstable tiles, and contamination reset to fresh wing defaults.
+            </p>
+            <p id="menu-progress-summary" class="menu-progress-summary">
+              Current: Wing 01 &middot; Unlocked: 1 / 8 &middot; Completed: 0 / 8
             </p>
             <div class="card-actions">
               <button id="btn-start-playing" class="brass-btn brass-btn--primary" type="button">
@@ -153,6 +175,9 @@
           <div class="herbarium-card herbarium-card--compact">
             <p class="card-kicker">Conservatory Suspended</p>
             <h2 class="card-title">Paused</h2>
+            <p id="menu-progress-summary" class="menu-progress-summary">
+              Current: Wing 01 &middot; Unlocked: 1 / 8 &middot; Completed: 0 / 8
+            </p>
             <div class="card-actions">
               <button id="btn-resume" class="brass-btn brass-btn--primary" type="button">Resume</button>
               <button id="btn-restart-paused" class="brass-btn" type="button">Restart Wing</button>
@@ -167,6 +192,9 @@
             <p id="complete-kicker" class="card-kicker">Specimen Preserved</p>
             <h2 id="complete-title" class="card-title">Wing Complete</h2>
             <p id="complete-summary" class="card-copy">All wing objectives cleared.</p>
+            <p id="menu-progress-summary" class="menu-progress-summary">
+              Current: Wing 01 &middot; Unlocked: 1 / 8 &middot; Completed: 0 / 8
+            </p>
             <div class="card-actions">
               <button id="btn-next-wing" class="brass-btn brass-btn--primary" type="button">Next Wing</button>
               <button id="btn-replay-wing" class="brass-btn" type="button">Replay Wing</button>
@@ -181,6 +209,9 @@
             <p class="card-kicker">Contamination Threshold Exceeded</p>
             <h2 class="card-title">Game Over</h2>
             <p id="gameover-reason" class="card-copy">Conservatory specimen integrity compromised.</p>
+            <p id="menu-progress-summary" class="menu-progress-summary">
+              Current: Wing 01 &middot; Unlocked: 1 / 8 &middot; Completed: 0 / 8
+            </p>
             <div class="card-actions">
               <button id="btn-retry-wing" class="brass-btn brass-btn--primary" type="button">Retry Wing</button>
               <button id="btn-wings-gameover" class="brass-btn" type="button">Select Wing</button>
