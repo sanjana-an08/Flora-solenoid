@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="glassGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#d8f3dc" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#74c69d" stop-opacity="0.65"/>
+    </linearGradient>
+    <linearGradient id="brassGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e9c46a"/>
+      <stop offset="100%" stop-color="#b07d3b"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="48" height="48" rx="10" fill="#132a23" stroke="url(#brassGrad)" stroke-width="3"/>
+  <path d="M16 48 V28 A16 16 0 0 1 48 28 V48 Z" fill="url(#glassGrad)" stroke="url(#brassGrad)" stroke-width="2"/>
+  <path d="M32 46 V22 M32 34 C25 32 23 26 27 23 C30 26 31 30 32 34 Z M32 30 C39 28 41 22 37 19 C34 22 33 26 32 30 Z" fill="#2d6a4f" stroke="#d8f3dc" stroke-width="1.4" stroke-linecap="round"/>
+  <rect x="25" y="42" width="14" height="6" rx="2" fill="url(#brassGrad)"/>
+</svg>

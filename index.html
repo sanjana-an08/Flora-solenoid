@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pressed-Flora Solenoid — Botanical Glass Conservatory</title>
+  <link rel="icon" type="image/svg+xml" href="assets/conservatory-emblem.svg" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="conservatory-header">
+      <div class="brand-lockup">
+        <img
+          src="assets/conservatory-emblem.svg"
+          alt="Pressed-Flora Solenoid Emblem"
+          class="brand-emblem"
+          width="36"
+          height="36"
+        />
+        <div>
+          <h1 class="brand-title">Pressed-Flora Solenoid</h1>
+          <p class="brand-subtitle">Botanical Glass Conservatory &middot; 8-Wing Architecture</p>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <span id="status-badge" class="status-pill" aria-live="polite">Initializing</span>
+        <button id="btn-wings" class="brass-btn" type="button">Wings (1–8)</button>
+        <button id="btn-audio" class="brass-btn brass-btn--ghost" type="button" aria-pressed="false">
+          Audio: Muted
+        </button>
+      </div>
+    </header>
+
+    <main class="stage-wrapper">
+      <div class="glass-frame">
+        <canvas
+          id="game-canvas"
+          width="1280"
+          height="720"
+          aria-label="Pressed-Flora Solenoid Game Canvas"
+        ></canvas>
+
+        <!-- Title Overlay -->
+        <section id="overlay-title" class="stage-overlay" aria-label="Title Screen">
+          <div class="herbarium-card">
+            <p class="card-kicker">Conservatory Engine v0.1 &middot; Foundation Build</p>
+            <h2 class="card-title">Pressed-Flora Solenoid</h2>
+            <p class="card-copy">
+              Traverse eight sunlit glasshouse wings woven with trailing vines, pressed botanical
+              specimens, electromagnetic solenoids, and precision brass pin-locks.
+            </p>
+            <div class="card-actions">
+              <button id="btn-enter-conservatory" class="brass-btn brass-btn--primary" type="button">
+                Enter Wing 01
+              </button>
+              <button id="btn-open-wing-select" class="brass-btn" type="button">
+                Browse 8 Wings
+              </button>
+            </div>
+            <p class="card-hint">
+              Shortcuts: <kbd>Enter</kbd> Start &middot; <kbd>1</kbd>–<kbd>8</kbd> Switch Wing &middot;
+              <kbd>M</kbd> Title &middot; <kbd>R</kbd> Re-initialize Wing
+            </p>
+          </div>
+        </section>
+
+        <!-- 8-Level Wing Selector Overlay -->
+        <section id="overlay-wings" class="stage-overlay is-hidden" aria-label="Conservatory Wing Selector">
+          <div class="wing-panel">
+            <div class="wing-panel-head">
+              <div>
+                <p class="card-kicker">Conservatory Blueprint</p>
+                <h2 class="wing-panel-title">Select Conservatory Wing (1–8)</h2>
+              </div>
+              <button id="btn-close-wings" class="brass-btn brass-btn--ghost" type="button">Close</button>
+            </div>
+            <div id="wing-grid" class="wing-grid" role="list"></div>
+          </div>
+        </section>
+
+        <!-- Minimal Level Preview HUD -->
+        <aside id="hud-bar" class="hud-bar is-hidden" aria-label="Wing Telemetry">
+          <div class="hud-group">
+            <span id="hud-wing-code" class="hud-code">WING 01</span>
+            <span id="hud-wing-name" class="hud-name">Atrium of First Sprouts</span>
+          </div>
+          <div class="hud-group hud-metrics">
+            <span id="hud-solenoids" class="hud-metric">Solenoids: 0</span>
+            <span id="hud-pinlocks" class="hud-metric">Pin-Locks: 0</span>
+            <span id="hud-mode" class="hud-metric hud-metric--tag">Preview Mode (No Full Gameplay)</span>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <footer class="conservatory-footer">
+      <span>Canvas 1280&times;720 &middot; Modular 8-Level Registry</span>
+      <span id="fps-readout">FPS: --</span>
+    </footer>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
