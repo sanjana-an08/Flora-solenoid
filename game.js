@@ -21,6 +21,7 @@
     STATES: Object.freeze({
       LOADING: "LOADING",
       MAIN_MENU: "MAIN_MENU",
+      INSTRUCTIONS: "INSTRUCTIONS",
       LEVEL_SELECTION: "LEVEL_SELECTION",
       READY: "READY",
       PLAYING: "PLAYING",
@@ -911,6 +912,17 @@
       }
     ];
 
+    const descriptionsById = {
+      1: "Guided conservatory entry teaching movement, solenoid alignment, rhythm pulses, 2s glass tiles, and gentle spore drift.",
+      2: "Split twin-catwalk atrium requiring timed solenoid sequences across two brass lanes before the exit opens.",
+      3: "Terraced glasshouse spans with wider platform gaps, 2-second crumbling tiles, and dual pin-lock puzzles.",
+      4: "Four drifting spore-cloud zones weaving between safe conservatory platforms and energized brass relays.",
+      5: "Experimental acoustic greenhouse introducing varied multi-beat rhythm patterns and brisker pulse timing.",
+      6: "Twin-network brass vault demanding coordinated activation of linked solenoids amidst active spore hazards.",
+      7: "High-elevation collapsing glasshouse combining narrow perches, rapid spore cycles, and tight pulse timing.",
+      8: "Grand conservatory crown challenge uniting 5 solenoids, 3 master pin-locks, 2s glass tiles, and finale victory."
+    };
+
     return rawWings.map((wing) => {
       const generated = PlatformSystem.buildLayout(wing.platformLayout);
       const unstableCount = (wing.platformLayout.segments || []).filter((s) => s.unstable).length;
@@ -925,6 +937,7 @@
         : `Align & pulse ${solLabel} to unlock ${lockLabel}${hazardBits.length ? ` (${hazardBits.join(", ")})` : ""} & exit`;
       return {
         ...wing,
+        description: descriptionsById[wing.id] || objectiveText,
         objectiveText,
         platforms: generated.platforms,
         gaps: generated.gaps
@@ -3580,6 +3593,7 @@
       this.overlays = {
         [GAME_CONFIG.STATES.LOADING]: document.getElementById("overlay-loading"),
         [GAME_CONFIG.STATES.MAIN_MENU]: document.getElementById("overlay-title"),
+        [GAME_CONFIG.STATES.INSTRUCTIONS]: document.getElementById("overlay-instructions"),
         [GAME_CONFIG.STATES.LEVEL_SELECTION]: document.getElementById("overlay-wings"),
         [GAME_CONFIG.STATES.READY]: document.getElementById("overlay-ready"),
         [GAME_CONFIG.STATES.PAUSED]: document.getElementById("overlay-paused"),
@@ -3608,12 +3622,16 @@
       this.hudContaminationWrap = document.getElementById("hud-contamination-bar-wrap");
       this.hudPinLocksValue = document.getElementById("hud-pinlocks-value");
       this.hudPinLocksPips = document.getElementById("hud-pinlocks-pips");
+      this.hudPulseValue = document.getElementById("hud-pulse-value");
+      this.hudPulseFill = document.getElementById("hud-pulse-fill");
+      this.hudPulseWrap = document.getElementById("hud-pulse-bar-wrap");
       this.hudPlayerStatus = document.getElementById("hud-player-status");
 
       this.btnEnterConservatory = document.getElementById("btn-enter-conservatory");
       this.menuProgressSummary = document.getElementById("menu-progress-summary");
       this.wingsProgressSummary = document.getElementById("wings-progress-summary");
       this.btnResetProgress = document.getElementById("btn-reset-progress");
+      this.btnMenuResetProgress = document.getElementById("btn-menu-reset-progress");
 
       this.btnAudio = document.getElementById("btn-audio");
 
@@ -3686,6 +3704,15 @@
         this.loadWing(this.progression.currentLevelId);
       });
 
+      this.btnMenuResetProgress.addEventListener("click", () => {
+        this.audio.playCue("select");
+        this.progression.resetProgress();
+        this._buildWingSelectorCards();
+        this._syncProgressionUI();
+        this.stateManager.resetState(GAME_CONFIG.STATES.MAIN_MENU, 1);
+        this._setStatus("Progress Reset · Wing 01 Ready");
+      });
+
       this.btnResetProgress.addEventListener("click", () => {
         this.audio.playCue("select");
         this.progression.resetProgress();
@@ -3696,7 +3723,22 @@
       });
 
       document.getElementById("btn-open-wing-select").addEventListener("click", () => {
+        this.audio.playCue("select");
         this.stateManager.changeState(GAME_CONFIG.STATES.LEVEL_SELECTION);
+      });
+
+      document.getElementById("btn-open-instructions").addEventListener("click", () => {
+        this.audio.playCue("select");
+        this.stateManager.changeState(GAME_CONFIG.STATES.INSTRUCTIONS);
+      });
+
+      document.getElementById("btn-close-instructions").addEventListener("click", () => {
+        this.audio.playCue("select");
+        this.stateManager.changeState(GAME_CONFIG.STATES.MAIN_MENU);
+      });
+
+      document.getElementById("btn-instructions-play").addEventListener("click", () => {
+        this.loadWing(this.progression.currentLevelId);
       });
 
       document.getElementById("btn-wings").addEventListener("click", () => {
@@ -3843,6 +3885,7 @@
             <span class="wing-card-badges">${badges.join("")}</span>
           </div>
           <span class="wing-card-name">${level.name}</span>
+          <span class="wing-card-desc">${level.description}</span>
           <span class="wing-card-objective">${level.objectiveText}</span>
           <span class="wing-card-meta">${actionMeta}</span>
         `;
@@ -3869,8 +3912,8 @@
       if (this.btnEnterConservatory) {
         const hasProgress = summary.completedCount > 0 || this.progression.currentLevelId > 1;
         this.btnEnterConservatory.textContent = hasProgress
-          ? `Continue ${continueBp.wingCode}`
-          : "Enter Wing 01";
+          ? `Play · Continue ${continueBp.wingCode}`
+          : "Play · Wing 01";
       }
 
       const summaryText =
@@ -3899,7 +3942,10 @@
       } else if (action === "TOGGLE_PAUSE") {
         if (current === GAME_CONFIG.STATES.PLAYING || current === GAME_CONFIG.STATES.PAUSED) {
           this.togglePause();
-        } else if (current === GAME_CONFIG.STATES.LEVEL_SELECTION) {
+        } else if (
+          current === GAME_CONFIG.STATES.LEVEL_SELECTION ||
+          current === GAME_CONFIG.STATES.INSTRUCTIONS
+        ) {
           this.stateManager.changeState(GAME_CONFIG.STATES.MAIN_MENU);
         }
       } else if (action === "INTERACT") {
@@ -3998,6 +4044,7 @@
       const statusLabels = {
         [GAME_CONFIG.STATES.LOADING]: "Loading Conservatory Assets...",
         [GAME_CONFIG.STATES.MAIN_MENU]: "Main Menu · 8 Wings Registered",
+        [GAME_CONFIG.STATES.INSTRUCTIONS]: "Field Manual · Controls & Systems",
         [GAME_CONFIG.STATES.LEVEL_SELECTION]: "Level Selection · Wings 1–8",
         [GAME_CONFIG.STATES.READY]: `${bp.wingCode} Ready · Fresh State`,
         [GAME_CONFIG.STATES.PLAYING]: `${bp.wingCode} Active · Playing`,
@@ -4056,6 +4103,36 @@
         this.hudPinLocksPips.appendChild(pip);
       }
 
+      if (this.hudPulseValue && this.hudPulseFill && this.hudPulseWrap) {
+        const activePulseSol = runtimeLevel.solenoids.find(
+          (sol) => !sol.activated && sol.pulseSession && sol.pulseSession.active
+        );
+        const nearestSol = this.solenoidSystem.getNearestSolenoid(runtimeLevel);
+        let pulseText = `${energizedCount} / ${runtimeLevel.solenoids.length} Active`;
+        let pulsePct = runtimeLevel.solenoids.length
+          ? Math.round((energizedCount / runtimeLevel.solenoids.length) * 100)
+          : 100;
+        let pulseBarActive = energizedCount === runtimeLevel.solenoids.length;
+
+        if (activePulseSol) {
+          const ps = activePulseSol.pulseSession;
+          pulsePct = Math.round((ps.completedPulses / ps.requiredPulses) * 100);
+          pulseText = `${activePulseSol.id} · ${ps.completedPulses}/${ps.requiredPulses} Beats`;
+          pulseBarActive = true;
+        } else if (nearestSol && !nearestSol.activated) {
+          pulseText = nearestSol.aligned
+            ? `${nearestSol.id} · Aligned [E/Click]`
+            : `${nearestSol.id} · Rotate [E/Click]`;
+          pulsePct = 0;
+          pulseBarActive = nearestSol.aligned;
+        }
+
+        this.hudPulseValue.textContent = pulseText;
+        this.hudPulseFill.style.width = `${pulsePct}%`;
+        this.hudPulseWrap.setAttribute("aria-valuenow", String(pulsePct));
+        this.hudPulseWrap.classList.toggle("is-active", pulseBarActive);
+      }
+
       this.hudPlayerStatus.textContent = runtimeLevel.player.status;
     }
 
@@ -4105,6 +4182,7 @@
         const prevStatus = runtimeLevel.player.status;
         const prevContamRounded = Math.round(runtimeLevel.contamination.current);
         const prevDanger = runtimeLevel.contamination.inDanger;
+        const prevPulseKey = this._getPulseHudKey(runtimeLevel);
 
         this.unstableTileSystem.update(runtimeLevel, dt, this.elapsed);
         this.playerController.update(runtimeLevel, this.input, dt);
@@ -4119,7 +4197,8 @@
         if (
           runtimeLevel.player.status !== prevStatus ||
           Math.round(runtimeLevel.contamination.current) !== prevContamRounded ||
-          runtimeLevel.contamination.inDanger !== prevDanger
+          runtimeLevel.contamination.inDanger !== prevDanger ||
+          this._getPulseHudKey(runtimeLevel) !== prevPulseKey
         ) {
           this._syncHUD(runtimeLevel);
         }
@@ -4147,6 +4226,19 @@
           });
         }
       }
+    }
+
+    _getPulseHudKey(runtimeLevel) {
+      const nearest = this.solenoidSystem.getNearestSolenoid(runtimeLevel);
+      const activePulse = runtimeLevel.solenoids.find(
+        (sol) => !sol.activated && sol.pulseSession && sol.pulseSession.active
+      );
+      const energized = runtimeLevel.solenoids.filter((sol) => sol.energized).length;
+      const activeKey = activePulse
+        ? `${activePulse.id}:${activePulse.pulseSession.completedPulses}/${activePulse.pulseSession.requiredPulses}`
+        : "";
+      const nearestKey = nearest ? `${nearest.id}:${nearest.aligned}:${nearest.activated}` : "";
+      return `${energized}|${activeKey}|${nearestKey}`;
     }
 
     _updateFps(dt) {

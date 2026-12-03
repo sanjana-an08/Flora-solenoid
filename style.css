@@ -158,6 +158,28 @@ body {
   transition: width 0.25s ease;
 }
 
+.pulse-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(116, 198, 157, 0.3);
+  overflow: hidden;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.pulse-track.is-active {
+  border-color: var(--brass-bright);
+  box-shadow: 0 0 8px rgba(233, 196, 106, 0.48);
+}
+
+.pulse-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #74c69d 0%, #e9c46a 70%, #fff3b0 100%);
+  transition: width 0.16s ease;
+}
+
 .pinlock-readout {
   display: flex;
   align-items: center;
@@ -369,6 +391,58 @@ body {
   flex-wrap: wrap;
 }
 
+.card-actions--menu {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.herbarium-card--instructions {
+  max-width: 720px;
+  max-height: 100%;
+  overflow-y: auto;
+  text-align: left;
+}
+
+.herbarium-card--instructions .card-kicker,
+.herbarium-card--instructions .card-title {
+  text-align: center;
+}
+
+.instructions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.instruction-box {
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: rgba(6, 17, 13, 0.65);
+  border: 1px solid rgba(116, 198, 157, 0.25);
+}
+
+.instruction-heading {
+  margin: 0 0 8px;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--brass-bright);
+}
+
+.instruction-list {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 0.8rem;
+  line-height: 1.55;
+  color: var(--text-primary);
+}
+
+.instruction-list li + li {
+  margin-top: 4px;
+}
+
 .card-hint {
   margin: 14px 0 0;
   font-size: 0.74rem;
@@ -522,6 +596,14 @@ kbd {
   color: var(--text-muted);
   background: rgba(255, 255, 255, 0.06);
   border-color: rgba(255, 255, 255, 0.18);
+}
+
+.wing-card-desc {
+  display: block;
+  font-size: 0.72rem;
+  line-height: 1.32;
+  color: var(--flora-mint);
+  margin: 1px 0 3px;
 }
 
 .wing-card-objective {

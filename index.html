@@ -67,6 +67,24 @@
           </div>
         </div>
 
+        <div class="hud-item hud-item--meter">
+          <div class="hud-meter-head">
+            <span class="hud-label">Solenoid Pulse</span>
+            <span id="hud-pulse-value" class="hud-value hud-value--mono">0 / 1 Active</span>
+          </div>
+          <div
+            class="pulse-track"
+            role="progressbar"
+            aria-label="Solenoid pulse sequence progress"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="0"
+            id="hud-pulse-bar-wrap"
+          >
+            <div id="hud-pulse-fill" class="pulse-fill" style="width: 0%"></div>
+          </div>
+        </div>
+
         <div class="hud-item">
           <span class="hud-label">Player Status</span>
           <span id="hud-player-status" class="status-chip">Nominal &middot; Idle</span>
@@ -112,19 +130,61 @@
             <p id="menu-progress-summary" class="menu-progress-summary">
               Current: Wing 01 &middot; Unlocked: 1 / 8 &middot; Completed: 0 / 8
             </p>
-            <div class="card-actions">
+            <div class="card-actions card-actions--menu">
               <button id="btn-enter-conservatory" class="brass-btn brass-btn--primary" type="button">
-                Enter Wing 01
+                Play &middot; Wing 01
               </button>
               <button id="btn-open-wing-select" class="brass-btn" type="button">
-                Select Level (1–8)
+                Level Selection
+              </button>
+              <button id="btn-open-instructions" class="brass-btn" type="button">
+                Instructions
+              </button>
+              <button id="btn-menu-reset-progress" class="brass-btn brass-btn--ghost" type="button">
+                Reset Progress
               </button>
             </div>
             <p class="card-hint">
-              <kbd>A</kbd>/<kbd>D</kbd> or <kbd>&larr;</kbd>/<kbd>&rarr;</kbd> Move &middot;
-              <kbd>Space</kbd>/<kbd>W</kbd> Jump &middot; <kbd>E</kbd> Interact &middot;
+              <strong>Keyboard:</strong> <kbd>A</kbd>/<kbd>D</kbd> or <kbd>&larr;</kbd>/<kbd>&rarr;</kbd> Move &middot;
+              <kbd>Space</kbd>/<kbd>W</kbd> Jump &middot; <kbd>E</kbd> Align &amp; Pulse &middot;
               <kbd>Esc</kbd>/<kbd>P</kbd> Pause
+              <br />
+              <strong>Mouse:</strong> <kbd>Left Click</kbd> a nearby solenoid coil to rotate &amp; pulse in rhythm
             </p>
+          </div>
+        </section>
+
+        <!-- Instructions Overlay -->
+        <section id="overlay-instructions" class="stage-overlay is-hidden" aria-label="Game Instructions">
+          <div class="herbarium-card herbarium-card--instructions">
+            <p class="card-kicker">Conservatory Field Manual</p>
+            <h2 class="card-title">How to Operate the Glasshouse</h2>
+            <div class="instructions-grid">
+              <div class="instruction-box">
+                <h3 class="instruction-heading">Keyboard Controls</h3>
+                <ul class="instruction-list">
+                  <li><kbd>A</kbd> / <kbd>D</kbd> or <kbd>&larr;</kbd> / <kbd>&rarr;</kbd> &mdash; Walk across catwalks</li>
+                  <li><kbd>W</kbd> / <kbd>&uarr;</kbd> / <kbd>Space</kbd> &mdash; Jump between platforms</li>
+                  <li><kbd>E</kbd> &mdash; Rotate coil alignment &amp; perform rhythm pulses</li>
+                  <li><kbd>1</kbd>–<kbd>8</kbd> &mdash; Jump directly to an unlocked wing</li>
+                  <li><kbd>R</kbd> Reset current wing &middot; <kbd>P</kbd> / <kbd>Esc</kbd> Pause</li>
+                </ul>
+              </div>
+              <div class="instruction-box">
+                <h3 class="instruction-heading">Mouse &amp; Mechanics</h3>
+                <ul class="instruction-list">
+                  <li><kbd>Left Click</kbd> a nearby solenoid to rotate &amp; trigger timed pulses</li>
+                  <li><strong>Rhythm Pulse:</strong> Strike inside the golden center zone on each beat</li>
+                  <li><strong>Pin-Locks:</strong> Energize all wing solenoids to unlock the exit arch</li>
+                  <li><strong>Unstable Glass:</strong> Crumbles exactly 2 seconds after stepping on it</li>
+                  <li><strong>Spore Clouds:</strong> Avoid green active haze so contamination stays below 100%</li>
+                </ul>
+              </div>
+            </div>
+            <div class="card-actions">
+              <button id="btn-instructions-play" class="brass-btn brass-btn--primary" type="button">Play Current Wing</button>
+              <button id="btn-close-instructions" class="brass-btn brass-btn--ghost" type="button">Back to Menu</button>
+            </div>
           </div>
         </section>
 
@@ -156,9 +216,6 @@
             <p id="ready-wing-objectives" class="card-copy">
               Objectives, solenoids, unstable tiles, and contamination reset to fresh wing defaults.
             </p>
-            <p id="menu-progress-summary" class="menu-progress-summary">
-              Current: Wing 01 &middot; Unlocked: 1 / 8 &middot; Completed: 0 / 8
-            </p>
             <div class="card-actions">
               <button id="btn-start-playing" class="brass-btn brass-btn--primary" type="button">
                 Begin Wing
@@ -175,9 +232,6 @@
           <div class="herbarium-card herbarium-card--compact">
             <p class="card-kicker">Conservatory Suspended</p>
             <h2 class="card-title">Paused</h2>
-            <p id="menu-progress-summary" class="menu-progress-summary">
-              Current: Wing 01 &middot; Unlocked: 1 / 8 &middot; Completed: 0 / 8
-            </p>
             <div class="card-actions">
               <button id="btn-resume" class="brass-btn brass-btn--primary" type="button">Resume</button>
               <button id="btn-restart-paused" class="brass-btn" type="button">Restart Wing</button>
@@ -192,9 +246,6 @@
             <p id="complete-kicker" class="card-kicker">Specimen Preserved</p>
             <h2 id="complete-title" class="card-title">Wing Complete</h2>
             <p id="complete-summary" class="card-copy">All wing objectives cleared.</p>
-            <p id="menu-progress-summary" class="menu-progress-summary">
-              Current: Wing 01 &middot; Unlocked: 1 / 8 &middot; Completed: 0 / 8
-            </p>
             <div class="card-actions">
               <button id="btn-next-wing" class="brass-btn brass-btn--primary" type="button">Next Wing</button>
               <button id="btn-replay-wing" class="brass-btn" type="button">Replay Wing</button>
@@ -209,9 +260,6 @@
             <p class="card-kicker">Contamination Threshold Exceeded</p>
             <h2 class="card-title">Game Over</h2>
             <p id="gameover-reason" class="card-copy">Conservatory specimen integrity compromised.</p>
-            <p id="menu-progress-summary" class="menu-progress-summary">
-              Current: Wing 01 &middot; Unlocked: 1 / 8 &middot; Completed: 0 / 8
-            </p>
             <div class="card-actions">
               <button id="btn-retry-wing" class="brass-btn brass-btn--primary" type="button">Retry Wing</button>
               <button id="btn-wings-gameover" class="brass-btn" type="button">Select Wing</button>
