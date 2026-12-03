@@ -871,7 +871,13 @@
       this._drawFloraProps(ctx, level.floraProps, elapsed);
       this._drawSolenoids(ctx, runtimeLevel.solenoids, elapsed, nearestSolenoid, appState);
       this._drawPinLocks(ctx, runtimeLevel.pinLocks, elapsed);
-      this._drawExitArch(ctx, level.exitGate, elapsed, runtimeLevel.objectives.exitUnlocked);
+      this._drawExitArch(
+        ctx,
+        level.exitGate,
+        elapsed,
+        runtimeLevel.objectives.exitUnlocked,
+        runtimeLevel.objectives
+      );
       this._drawSpawnSpecimenMarker(ctx, runtimeLevel.player, elapsed, appState);
       this._drawPollenMotes(ctx);
       this._drawConservatoryPerimeterFrame(ctx, W, H);
@@ -1541,49 +1547,148 @@
   }
 
     _drawPinLocks(ctx, pinLocks, elapsed) {
-      const sprite = this.assets.get("pinLock");
       ctx.save();
       for (const lock of pinLocks) {
-        // Beacon halo marking pin-lock location
-        const beaconAlpha = 0.16 + Math.sin(elapsed * 3 + lock.x) * 0.08;
-        ctx.strokeStyle = lock.activated
-          ? `rgba(82, 183, 136, ${beaconAlpha + 0.3})`
-          : `rgba(233, 196, 106, ${beaconAlpha + 0.25})`;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(lock.x + 23, lock.y + 30, 34, 0, Math.PI * 2);
-        ctx.stroke();
+        const lx = lock.x + 23;
+        const ly = lock.y + 30;
+        const u = lock.unlockProgress || 0;
+        const pinAngle = lock.pinAngle || 0;
 
-        if (sprite) {
-          ctx.drawImage(sprite, lock.x, lock.y, 46, 58);
+        // Ambient floral/brass aura
+        if (lock.activated) {
+          const glowPulse = 0.28 + Math.sin(elapsed * 3.5 + lock.x) * 0.1;
+          const aura = ctx.createRadialGradient(lx, ly, 4, lx, ly, 44);
+          aura.addColorStop(0, `rgba(149, 213, 178, ${glowPulse + 0.25})`);
+          aura.addColorStop(0.6, `rgba(233, 196, 106, ${glowPulse * 0.65})`);
+          aura.addColorStop(1, "rgba(82, 183, 136, 0)");
+          ctx.fillStyle = aura;
+          ctx.beginPath();
+          ctx.arc(lx, ly, 44, 0, Math.PI * 2);
+          ctx.fill();
         } else {
-          ctx.fillStyle = "#2b3d37";
-          ctx.strokeStyle = "#d4a359";
-          ctx.lineWidth = 2;
-          ctx.fillRect(lock.x, lock.y, 42, 56);
-          ctx.strokeRect(lock.x, lock.y, 42, 56);
+          const beaconAlpha = 0.16 + Math.sin(elapsed * 3 + lock.x) * 0.08;
+          ctx.strokeStyle = `rgba(233, 196, 106, ${beaconAlpha + 0.25})`;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(lx, ly, 34, 0, Math.PI * 2);
+          ctx.stroke();
         }
 
-        // Pin-lock location label badge
-        ctx.fillStyle = "rgba(10, 24, 19, 0.92)";
-        ctx.strokeStyle = lock.activated ? "#52b788" : "#e9c46a";
-        ctx.lineWidth = 1.2;
+        // Brass lock pedestal housing
+        ctx.fillStyle = lock.activated ? "#18362a" : "#22332d";
+        ctx.strokeStyle = lock.activated ? "#74c69d" : "#cfa255";
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
-        ctx.roundRect(lock.x - 10, lock.y - 20, 66, 16, 4);
+        ctx.roundRect(lock.x - 2, lock.y + 2, 50, 56, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        // Top vertical tumbler pins rising to shear line on unlock
+        const pinCount = Math.max(1, lock.pins || 1);
+        const pinSpan = 28;
+        const pinStartX = lx - pinSpan * 0.5;
+        const pinStep = pinCount > 1 ? pinSpan / (pinCount - 1) : 0;
+        for (let i = 0; i < pinCount; i += 1) {
+          const px = pinCount === 1 ? lx : pinStartX + i * pinStep;
+          const lift = u * 7;
+          ctx.fillStyle = lock.activated ? "#95d5b2" : "#e9c46a";
+          ctx.fillRect(px - 2, lock.y + 7 - lift * 0.5, 4, 10);
+        }
+
+        // Rotating pin gear ring around lock core
+        const ringY = ly + 6;
+        ctx.save();
+        ctx.translate(lx, ringY);
+        ctx.rotate(pinAngle);
+        ctx.strokeStyle = lock.activated ? "#95d5b2" : "#d4a359";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 17, 0, Math.PI * 2);
+        ctx.stroke();
+
+        for (let p = 0; p < pinCount; p += 1) {
+          const a = (p / pinCount) * Math.PI * 2;
+          const rx = Math.cos(a) * 17;
+          const ry = Math.sin(a) * 17;
+          ctx.fillStyle = lock.activated ? "#d8f3dc" : "#e9c46a";
+          ctx.beginPath();
+          ctx.arc(rx, ry, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Opening mechanical petals (6 brass-rimmed leaves hinged around core)
+        const mechPetalCount = 6;
+        const openSpread = 0.22 + u * 0.9;
+        for (let m = 0; m < mechPetalCount; m += 1) {
+          const baseAngle = (m / mechPetalCount) * Math.PI * 2 - Math.PI / 2;
+          ctx.save();
+          ctx.translate(lx, ringY);
+          ctx.rotate(baseAngle + (1 - u) * 0.2);
+          ctx.fillStyle = lock.activated ? "#52b788" : "#6c522c";
+          ctx.strokeStyle = lock.activated ? "#e9c46a" : "#b08444";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.ellipse(0, -6 - openSpread * 9, 4.2, 7.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Glowing inner conservatory flower (blooms brightly when unlocked)
+        const flowerScale = 0.32 + u * 0.72;
+        ctx.save();
+        ctx.translate(lx, ringY);
+        ctx.scale(flowerScale, flowerScale);
+        const blossomColor = lock.activated ? "#b7e4c7" : "#4d6b5e";
+        for (let b = 0; b < 5; b += 1) {
+          const ba = (b / 5) * Math.PI * 2 + elapsed * (lock.activated ? 0.45 : 0);
+          ctx.fillStyle = blossomColor;
+          ctx.beginPath();
+          ctx.arc(Math.cos(ba) * 6.5, Math.sin(ba) * 6.5, 4.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = lock.activated ? "#fff3b0" : "#9eb9ab";
+        ctx.beginPath();
+        ctx.arc(0, 0, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Pin-lock location label badge
+        ctx.fillStyle = "rgba(10, 24, 19, 0.94)";
+        ctx.strokeStyle = lock.activated ? "#52b788" : "#e9c46a";
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.roundRect(lock.x - 14, lock.y - 22, 74, 16, 4);
         ctx.fill();
         ctx.stroke();
 
         ctx.fillStyle = lock.activated ? "#b7e4c7" : "#e9c46a";
         ctx.font = "600 9.5px ui-monospace, SFMono-Regular, Consolas, monospace";
         ctx.textAlign = "center";
-        ctx.fillText(`${lock.pins}-PIN ${lock.activated ? "OPEN" : "LOCK"}`, lock.x + 23, lock.y - 9);
+        ctx.fillText(`${lock.pins}-PIN ${lock.activated ? "OPEN" : "LOCKED"}`, lx, lock.y - 11);
+
+        // Fresh unlock celebration banner
+        if (lock.justUnlockedTimer > 0) {
+          ctx.fillStyle = "rgba(18, 52, 34, 0.96)";
+          ctx.strokeStyle = "#e9c46a";
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.roundRect(lx - 58, lock.y - 44, 116, 18, 5);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = "#fff3b0";
+          ctx.font = "700 9.5px ui-monospace, SFMono-Regular, Consolas, monospace";
+          ctx.fillText("PIN-LOCK ACTIVATED!", lx, lock.y - 32);
+        }
       }
       ctx.restore();
     }
 
-    _drawExitArch(ctx, exitGate, elapsed, exitUnlocked = false) {
+    _drawExitArch(ctx, exitGate, elapsed, exitUnlocked = false, objectives = null) {
       ctx.save();
-      const glow = (exitUnlocked ? 0.42 : 0.16) + Math.sin(elapsed * 2.4) * 0.08;
+      const glow = (exitUnlocked ? 0.42 : 0.14) + Math.sin(elapsed * 2.4) * 0.08;
       ctx.fillStyle = exitUnlocked
         ? `rgba(82, 183, 136, ${glow})`
         : `rgba(183, 228, 199, ${glow})`;
@@ -1594,14 +1699,33 @@
       ctx.closePath();
       ctx.fill();
 
+      // Locked brass barrier bars when exitUnlocked is false
+      if (!exitUnlocked) {
+        ctx.strokeStyle = "rgba(207, 162, 85, 0.72)";
+        ctx.lineWidth = 3;
+        for (let bx = -22; bx <= 22; bx += 22) {
+          ctx.beginPath();
+          ctx.moveTo(exitGate.x + bx, exitGate.y + 4);
+          ctx.lineTo(exitGate.x + bx, exitGate.y + 78);
+          ctx.stroke();
+        }
+      }
+
       ctx.strokeStyle = exitUnlocked ? "#74c69d" : "#e9c46a";
       ctx.lineWidth = 3;
       ctx.stroke();
 
+      const lockProgress = objectives
+        ? ` (${objectives.pinLocksActivated}/${objectives.totalPinLocks})`
+        : "";
       ctx.fillStyle = exitUnlocked ? "#b7e4c7" : "#f3d27d";
       ctx.font = "600 11px Georgia, serif";
       ctx.textAlign = "center";
-      ctx.fillText(exitUnlocked ? "EXIT OPEN" : "EXIT LOCKED", exitGate.x, exitGate.y - 18);
+      ctx.fillText(
+        exitUnlocked ? "EXIT OPEN" : `EXIT LOCKED${lockProgress}`,
+        exitGate.x,
+        exitGate.y - 18
+      );
       ctx.restore();
     }
 
@@ -1897,7 +2021,11 @@
       const freshPinLocks = blueprint.pinLocks.map((lock, index) => ({
         ...lock,
         id: lock.label || `LOCK-${blueprint.id}-${index + 1}`,
-        activated: false
+        activated: false,
+        unlockProgress: 0,
+        pinAngle: index * 0.6,
+        bloomGlow: 0,
+        justUnlockedTimer: 0
       }));
 
       const freshUnstableTiles = blueprint.platforms
@@ -2127,8 +2255,9 @@
       return table[idx];
     }
 
-    constructor(audioManager) {
+    constructor(audioManager, pinLockSystem) {
       this.audio = audioManager;
+      this.pinLockSystem = pinLockSystem || new PinLockSystem(audioManager);
       this.directions = ["up", "right", "down", "left"];
       this.dirArrows = Object.freeze({ up: "↑", right: "→", down: "↓", left: "←" });
       this.interactRange = 98;
@@ -2305,23 +2434,7 @@
     }
 
     _syncConnectedPinLocks(runtimeLevel) {
-      let newlyUnlocked = 0;
-
-      for (const lock of runtimeLevel.pinLocks) {
-        const linked = runtimeLevel.solenoids.filter((sol) => sol.targetLockId === lock.id);
-        const allActive = linked.length > 0 && linked.every((sol) => sol.activated);
-        if (allActive && !lock.activated) {
-          lock.activated = true;
-          newlyUnlocked += 1;
-        }
-      }
-
-      const activeTotal = runtimeLevel.pinLocks.filter((l) => l.activated).length;
-      runtimeLevel.objectives.pinLocksActivated = activeTotal;
-      runtimeLevel.objectives.exitUnlocked =
-        activeTotal >= runtimeLevel.objectives.totalPinLocks;
-
-      return newlyUnlocked;
+      return this.pinLockSystem.evaluateConnections(runtimeLevel);
     }
 
     update(runtimeLevel, dt) {
@@ -2386,7 +2499,59 @@
   }
 
   /* -------------------------------------------------------------------------
-   * 10. Game Engine & HUD Coordinator
+   * 10. Botanical Pin-Lock System (Tracking, Petal & Pin Animations)
+   * ---------------------------------------------------------------------- */
+  class PinLockSystem {
+    constructor(audioManager) {
+      this.audio = audioManager;
+    }
+
+    evaluateConnections(runtimeLevel) {
+      let newlyUnlocked = 0;
+
+      for (const lock of runtimeLevel.pinLocks) {
+        const linked = runtimeLevel.solenoids.filter((sol) => sol.targetLockId === lock.id);
+        const allActive = linked.length > 0 && linked.every((sol) => sol.activated);
+        if (allActive && !lock.activated) {
+          lock.activated = true;
+          lock.justUnlockedTimer = 2.2;
+          newlyUnlocked += 1;
+        }
+      }
+
+      const activeTotal = runtimeLevel.pinLocks.filter((l) => l.activated).length;
+      runtimeLevel.objectives.pinLocksActivated = activeTotal;
+      runtimeLevel.objectives.exitUnlocked =
+        activeTotal >= runtimeLevel.objectives.totalPinLocks;
+
+      return newlyUnlocked;
+    }
+
+    getStats(runtimeLevel) {
+      return {
+        activated: runtimeLevel.objectives.pinLocksActivated,
+        total: runtimeLevel.objectives.totalPinLocks,
+        exitUnlocked: runtimeLevel.objectives.exitUnlocked
+      };
+    }
+
+    update(runtimeLevel, dt) {
+      for (const lock of runtimeLevel.pinLocks) {
+        if (lock.activated) {
+          lock.unlockProgress = Math.min(1, lock.unlockProgress + dt * 1.45);
+          lock.pinAngle += (1 - lock.unlockProgress) * dt * 8.0;
+          lock.bloomGlow = Math.min(1, lock.bloomGlow + dt * 1.6);
+          lock.justUnlockedTimer = Math.max(0, lock.justUnlockedTimer - dt);
+        } else {
+          lock.pinAngle = (lock.pinAngle + dt * 0.45) % (Math.PI * 2);
+          lock.unlockProgress = Math.max(0, lock.unlockProgress - dt * 2.0);
+        }
+      }
+    }
+  }
+
+  /* -------------------------------------------------------------------------
+   * 11. Game Engine & HUD Coordinator
    * ---------------------------------------------------------------------- */
   class GameEngine {
     constructor() {
@@ -2434,7 +2599,8 @@
       this.levels = new LevelRegistry(this.platformSystem);
       this.stateManager = new GameStateManager(this.levels);
       this.playerController = new PlayerController(this.audio, this.platformSystem);
-      this.solenoidSystem = new SolenoidSystem(this.audio);
+      this.pinLockSystem = new PinLockSystem(this.audio);
+      this.solenoidSystem = new SolenoidSystem(this.audio, this.pinLockSystem);
       this.renderer = new ConservatoryRenderer(
         this.canvas,
         this.stageWrapper,
@@ -2795,6 +2961,7 @@
         const runtimeLevel = this.stateManager.getRuntimeLevel();
         const prevStatus = runtimeLevel.player.status;
         this.playerController.update(runtimeLevel, this.input, dt);
+        this.pinLockSystem.update(runtimeLevel, dt);
         const reachedExit = this.solenoidSystem.update(runtimeLevel, dt);
         if (runtimeLevel.player.status !== prevStatus) {
           this.hudPlayerStatus.textContent = runtimeLevel.player.status;
@@ -2830,6 +2997,7 @@
       stateManager: engine.stateManager,
       platformSystem: engine.platformSystem,
       playerController: engine.playerController,
+      pinLockSystem: engine.pinLockSystem,
       solenoidSystem: engine.solenoidSystem,
       config: GAME_CONFIG
     };
