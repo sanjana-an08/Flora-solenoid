@@ -67,95 +67,230 @@
   }
 
   /* -------------------------------------------------------------------------
-   * 3. Audio Manager Stub (Ready for audio/ assets + safe Web Audio cues)
+   * 3. Audio Manager (Lightweight Synthesized Cues + Mute & Volume Control)
    * ---------------------------------------------------------------------- */
   class AudioManager {
-    constructor() {
-      this.muted = true;
+    constructor(storageKey = "pressed_flora_solenoid_audio_v1") {
+      this.storageKey = storageKey;
+      this.muted = false;
+      this.volume = 0.7;
       this.ctx = null;
+      this.masterGain = null;
       this.tracks = Object.freeze({
         chime: "audio/conservatory-chime.ogg",
         solenoid: "audio/solenoid-click.wav",
         tumbler: "audio/pin-tumbler.wav"
       });
+      this._loadSettings();
+    }
+
+    _loadSettings() {
+      try {
+        const raw = global.localStorage ? global.localStorage.getItem(this.storageKey) : null;
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            if (typeof parsed.muted === "boolean") this.muted = parsed.muted;
+            if (typeof parsed.volume === "number" && Number.isFinite(parsed.volume)) {
+              this.volume = Math.max(0, Math.min(1, parsed.volume));
+            }
+          }
+        }
+      } catch (_err) {
+        // Fallback cleanly if storage is restricted
+      }
+    }
+
+    _saveSettings() {
+      try {
+        if (global.localStorage) {
+          global.localStorage.setItem(
+            this.storageKey,
+            JSON.stringify({ muted: this.muted, volume: this.volume })
+          );
+        }
+      } catch (_err) {
+        // Ignore storage errors cleanly
+      }
+    }
+
+    getVolumePercent() {
+      return Math.round(this.volume * 100);
+    }
+
+    setVolume(normalizedVol) {
+      const clamped = Math.max(0, Math.min(1, Number(normalizedVol) || 0));
+      this.volume = clamped;
+      if (clamped === 0) {
+        this.muted = true;
+      } else if (this.muted) {
+        this.muted = false;
+      }
+      this._syncMasterGain();
+      this._saveSettings();
+      return this.volume;
     }
 
     toggleMute() {
       this.muted = !this.muted;
+      if (!this.muted && this.volume === 0) {
+        this.volume = 0.7;
+      }
+      this._syncMasterGain();
+      this._saveSettings();
       if (!this.muted) {
         this._ensureContext();
-        this.playCue("chime");
+        this.playCue("select");
       }
       return this.muted;
+    }
+
+    _syncMasterGain() {
+      if (this.masterGain && this.ctx) {
+        const target = this.muted ? 0 : this.volume;
+        this.masterGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.015);
+      }
     }
 
     _ensureContext() {
       if (!this.ctx && (global.AudioContext || global.webkitAudioContext)) {
         const AudioCtx = global.AudioContext || global.webkitAudioContext;
         this.ctx = new AudioCtx();
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.setValueAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime);
+        this.masterGain.connect(this.ctx.destination);
       }
       if (this.ctx && this.ctx.state === "suspended") {
         this.ctx.resume().catch(() => {});
       }
     }
 
-    playCue(type) {
-      if (this.muted) return;
+    _tone({ freq, endFreq = null, type = "sine", duration = 0.16, gain = 0.09, delay = 0 }) {
+      if (!this.ctx || !this.masterGain) return;
+      const start = this.ctx.currentTime + delay;
+      const stop = start + duration;
+      const osc = this.ctx.createOscillator();
+      const env = this.ctx.createGain();
+
+      osc.type = type;
+      osc.frequency.setValueAtTime(Math.max(40, freq), start);
+      if (endFreq !== null) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), stop);
+      }
+
+      env.gain.setValueAtTime(0.0001, start);
+      env.gain.linearRampToValueAtTime(gain, start + Math.min(0.018, duration * 0.25));
+      env.gain.exponentialRampToValueAtTime(0.0001, stop);
+
+      osc.connect(env);
+      env.connect(this.masterGain);
+      osc.start(start);
+      osc.stop(stop + 0.015);
+    }
+
+    playCue(type, options = {}) {
+      if (this.muted || this.volume <= 0) return;
       this._ensureContext();
       if (!this.ctx) return;
 
-      const now = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-
-      const freqMap = {
-        chime: 587.33,
-        select: 440.0,
-        solenoid: 220.0,
-        jump: 493.88,
-        interact: 659.25,
-        aligned: 783.99,
-        misaligned: 174.61,
-        tumbler: 698.46,
-        crack: 311.13,
-        crumble: 130.81,
-        sporeWarn: 369.99,
-        alarm: 146.83
-      };
-
-      osc.type =
-        type === "solenoid" || type === "misaligned" || type === "crumble" || type === "alarm"
-          ? "triangle"
-          : "sine";
-      osc.frequency.setValueAtTime(freqMap[type] || 523.25, now);
-      gain.gain.setValueAtTime(0.06, now);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
-
-      osc.connect(gain);
-      gain.connect(this.ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.24);
+      switch (type) {
+        case "step":
+          this._tone({
+            freq: options.parity ? 168 : 148,
+            endFreq: 92,
+            type: "triangle",
+            duration: 0.055,
+            gain: 0.045
+          });
+          break;
+        case "land":
+          this._tone({ freq: 185, endFreq: 86, type: "triangle", duration: 0.11, gain: 0.075 });
+          break;
+        case "jump":
+          this._tone({ freq: 340, endFreq: 620, type: "sine", duration: 0.16, gain: 0.08 });
+          this._tone({ freq: 520, endFreq: 780, type: "triangle", duration: 0.1, gain: 0.035 });
+          break;
+        case "aligned":
+          this._tone({ freq: 659.25, endFreq: 987.77, type: "sine", duration: 0.18, gain: 0.085 });
+          this._tone({ freq: 987.77, type: "triangle", duration: 0.14, gain: 0.04, delay: 0.07 });
+          break;
+        case "misaligned":
+          this._tone({ freq: 215, endFreq: 145, type: "triangle", duration: 0.13, gain: 0.075 });
+          break;
+        case "pulseStart":
+          this._tone({ freq: 523.25, type: "sine", duration: 0.12, gain: 0.065 });
+          break;
+        case "pulseBeat": {
+          const step = Math.max(0, (options.step || 1) - 1);
+          const root = 523.25 * Math.pow(1.12246, step);
+          this._tone({ freq: root, type: "sine", duration: 0.17, gain: 0.095 });
+          this._tone({ freq: root * 1.5, type: "triangle", duration: 0.12, gain: 0.035 });
+          break;
+        }
+        case "pulseMiss":
+          this._tone({ freq: 235, endFreq: 128, type: "sawtooth", duration: 0.18, gain: 0.055 });
+          break;
+        case "solenoid":
+          this._tone({ freq: 220, endFreq: 277.18, type: "triangle", duration: 0.28, gain: 0.09 });
+          this._tone({ freq: 554.37, type: "sine", duration: 0.25, gain: 0.065, delay: 0.04 });
+          this._tone({ freq: 880, type: "sine", duration: 0.26, gain: 0.05, delay: 0.09 });
+          break;
+        case "tumbler":
+          this._tone({ freq: 783.99, type: "triangle", duration: 0.12, gain: 0.08 });
+          this._tone({ freq: 1046.5, type: "sine", duration: 0.26, gain: 0.085, delay: 0.065 });
+          this._tone({ freq: 1318.5, type: "sine", duration: 0.28, gain: 0.045, delay: 0.12 });
+          break;
+        case "crack":
+          this._tone({ freq: 940, endFreq: 390, type: "triangle", duration: 0.1, gain: 0.085 });
+          this._tone({ freq: 620, endFreq: 260, type: "sine", duration: 0.08, gain: 0.04, delay: 0.03 });
+          break;
+        case "crumble":
+          this._tone({ freq: 220, endFreq: 78, type: "triangle", duration: 0.24, gain: 0.1 });
+          this._tone({ freq: 165, endFreq: 68, type: "sawtooth", duration: 0.22, gain: 0.045, delay: 0.05 });
+          break;
+        case "sporeWarn":
+          this._tone({ freq: 392.0, type: "sine", duration: 0.14, gain: 0.07 });
+          this._tone({ freq: 493.88, type: "sine", duration: 0.16, gain: 0.065, delay: 0.11 });
+          break;
+        case "sporeTick":
+          this._tone({ freq: 311.13, endFreq: 261.63, type: "triangle", duration: 0.1, gain: 0.055 });
+          break;
+        case "alarm":
+          this._tone({ freq: 196, endFreq: 130.81, type: "sawtooth", duration: 0.34, gain: 0.08 });
+          this._tone({ freq: 146.83, endFreq: 98, type: "triangle", duration: 0.32, gain: 0.07, delay: 0.14 });
+          break;
+        case "chime":
+          this._tone({ freq: 587.33, type: "sine", duration: 0.22, gain: 0.08 });
+          this._tone({ freq: 739.99, type: "sine", duration: 0.24, gain: 0.08, delay: 0.09 });
+          this._tone({ freq: 880.0, type: "sine", duration: 0.34, gain: 0.09, delay: 0.18 });
+          break;
+        case "select":
+          this._tone({ freq: 466.16, endFreq: 523.25, type: "sine", duration: 0.1, gain: 0.06 });
+          break;
+        case "bump":
+          this._tone({ freq: 160, endFreq: 118, type: "triangle", duration: 0.12, gain: 0.065 });
+          break;
+        case "interact":
+        default:
+          this._tone({ freq: 659.25, type: "sine", duration: 0.12, gain: 0.065 });
+          break;
+      }
     }
 
     playVictoryFanfare() {
-      if (this.muted) return;
+      if (this.muted || this.volume <= 0) return;
       this._ensureContext();
       if (!this.ctx) return;
 
       const notes = [523.25, 659.25, 783.99, 1046.5];
-      const base = this.ctx.currentTime;
       notes.forEach((freq, idx) => {
-        const start = base + idx * 0.13;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(freq, start);
-        gain.gain.setValueAtTime(0.07, start);
-        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.45);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start(start);
-        osc.stop(start + 0.46);
+        this._tone({
+          freq,
+          type: "sine",
+          duration: 0.45,
+          gain: 0.095,
+          delay: idx * 0.13
+        });
       });
     }
   }
@@ -1099,6 +1234,7 @@
       this._drawConservatoryBackdrop(ctx, level, W, H);
       this._drawBackgroundBotanicalNave(ctx, level, W, H);
       this._drawGlassWallsAndDome(ctx, level, W, H);
+      this._drawGlassReflections(ctx, W, H, elapsed);
       this._drawSunbeams(ctx, level, W, H, elapsed);
       this._drawConduitPipes(ctx, level.platforms, runtimeLevel.solenoids);
       this._drawSolenoidConnections(ctx, runtimeLevel.solenoids, runtimeLevel.pinLocks, elapsed);
@@ -1309,6 +1445,33 @@
       ctx.restore();
     }
 
+    _drawGlassReflections(ctx, W, H, elapsed) {
+      ctx.save();
+      const shift = Math.sin(elapsed * 0.28) * 32;
+      ctx.fillStyle = "rgba(224, 248, 236, 0.055)";
+      for (let i = 0; i < 4; i += 1) {
+        const x = 90 + i * 290 + shift * (i % 2 === 0 ? 1 : -0.7);
+        ctx.beginPath();
+        ctx.moveTo(x, 66);
+        ctx.lineTo(x + 34, 66);
+        ctx.lineTo(x - 110, H - 36);
+        ctx.lineTo(x - 144, H - 36);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Shimmering specular glints along upper conservatory arch rims
+      ctx.strokeStyle = `rgba(255, 248, 214, ${0.12 + Math.sin(elapsed * 1.4) * 0.05})`;
+      ctx.lineWidth = 1.6;
+      for (let x = 40; x < W - 40; x += 240) {
+        const cx = x + 120;
+        ctx.beginPath();
+        ctx.arc(cx, 142, 108, Math.PI * 1.12, Math.PI * 1.38);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     _drawSunbeams(ctx, level, W, H, elapsed) {
       ctx.save();
       ctx.fillStyle = level.palette.sunbeam;
@@ -1406,9 +1569,14 @@
           ctx.fill();
 
           if (i <= vine.blossoms) {
+            const bloomR = 3.2 + Math.sin(elapsed * 2.3 + vine.phase + i) * 0.55;
             ctx.fillStyle = "#f4a261";
             ctx.beginPath();
-            ctx.arc(lx - side * 5, ly + 2, 3.4, 0, Math.PI * 2);
+            ctx.arc(lx - side * 5, ly + 2, bloomR, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "rgba(255, 243, 176, 0.7)";
+            ctx.beginPath();
+            ctx.arc(lx - side * 5, ly + 2, 1.3, 0, Math.PI * 2);
             ctx.fill();
           }
         }
@@ -1622,10 +1790,15 @@
       ctx.save();
       for (const prop of props) {
         if (prop.kind === "pressed" && sprite) {
-          ctx.drawImage(sprite, prop.x - 22, prop.y - 26, 44, 44);
+          const swayAngle = Math.sin(elapsed * 1.35 + prop.x * 0.02) * 0.045;
+          ctx.save();
+          ctx.translate(prop.x, prop.y + 18);
+          ctx.rotate(swayAngle);
+          ctx.drawImage(sprite, -22, -44, 44, 44);
+          ctx.restore();
         } else if (prop.kind === "fern") {
           for (let f = -2; f <= 2; f += 1) {
-            const sway = Math.sin(elapsed * 1.5 + prop.x * 0.02 + f) * 2.5;
+            const sway = Math.sin(elapsed * 1.7 + prop.x * 0.02 + f * 0.85) * 3.2;
             ctx.strokeStyle = prop.hue;
             ctx.lineWidth = 2.4;
             ctx.beginPath();
@@ -1639,7 +1812,8 @@
             ctx.stroke();
           }
         } else {
-          const sway = Math.sin(elapsed * 1.8 + prop.x * 0.03) * 2.5;
+          const sway = Math.sin(elapsed * 1.8 + prop.x * 0.03) * 2.8;
+          const bloomBreath = 1 + Math.sin(elapsed * 2.5 + prop.x * 0.04) * 0.09;
           ctx.strokeStyle = "#52b788";
           ctx.lineWidth = 2.5;
           ctx.beginPath();
@@ -1649,16 +1823,23 @@
 
           ctx.fillStyle = prop.hue;
           for (let a = 0; a < 5; a += 1) {
-            const angle = (a / 5) * Math.PI * 2 + elapsed * 0.25;
-            const px = prop.x + sway + Math.cos(angle) * 6.5;
-            const py = prop.y - 8 + Math.sin(angle) * 6.5;
+            const angle = (a / 5) * Math.PI * 2 + elapsed * 0.3;
+            const px = prop.x + sway + Math.cos(angle) * 6.5 * bloomBreath;
+            const py = prop.y - 8 + Math.sin(angle) * 6.5 * bloomBreath;
             ctx.beginPath();
-            ctx.arc(px, py, 4.4, 0, Math.PI * 2);
+            ctx.arc(px, py, 4.4 * bloomBreath, 0, Math.PI * 2);
             ctx.fill();
           }
           ctx.fillStyle = "#fff3b0";
           ctx.beginPath();
           ctx.arc(prop.x + sway, prop.y - 8, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Rising golden pollen glint above blooming flower
+          const drift = ((elapsed * 0.5 + prop.x * 0.01) % 1);
+          ctx.fillStyle = `rgba(255, 243, 176, ${(1 - drift) * 0.65})`;
+          ctx.beginPath();
+          ctx.arc(prop.x + sway + Math.sin(elapsed * 3 + prop.x) * 4, prop.y - 14 - drift * 14, 1.5, 0, Math.PI * 2);
           ctx.fill();
         }
       }
@@ -1728,6 +1909,19 @@
           ctx.beginPath();
           ctx.arc(cx, cy, 40, 0, Math.PI * 2);
           ctx.fill();
+
+          // Lightweight rotating flux arcs around glowing coil
+          const rot = elapsed * (sol.activated ? 1.8 : 1.1);
+          ctx.strokeStyle = sol.activated
+            ? "rgba(149, 213, 178, 0.55)"
+            : "rgba(233, 196, 106, 0.45)";
+          ctx.lineWidth = 1.6;
+          for (let k = 0; k < 2; k += 1) {
+            const a0 = rot + k * Math.PI;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 34, a0, a0 + 0.95);
+            ctx.stroke();
+          }
         }
 
         if (sprite) {
@@ -2060,6 +2254,13 @@
         ctx.beginPath();
         ctx.arc(0, 0, 4, 0, Math.PI * 2);
         ctx.fill();
+        if (lock.activated) {
+          ctx.strokeStyle = `rgba(255, 243, 176, ${0.4 + Math.sin(elapsed * 4 + lock.x) * 0.25})`;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(0, 0, 11.5, elapsed * 1.4, elapsed * 1.4 + 1.4);
+          ctx.stroke();
+        }
         ctx.restore();
 
         // Pin-lock location label badge
@@ -2722,6 +2923,8 @@
           animTime: 0,
           landingSquash: 0,
           interactPulse: 0,
+          stepTimer: 0,
+          stepParity: 0,
           status: "Nominal · Ready"
         },
         objectives: {
@@ -2846,18 +3049,33 @@
 
       // 5. Vertical movement + ground detection & solid platform collision
       const wasGrounded = player.grounded;
+      const prevVy = player.vy;
       const prevBottom = player.y + player.h;
       player.y += player.vy * dt;
       this.platformSystem.resolveVertical(player, solids, b, prevBottom);
 
       if (!wasGrounded && player.grounded) {
         player.landingSquash = 0.14;
+        if (prevVy > 130) {
+          this.audio.playCue("land");
+        }
       }
 
-      // 6. Animation state & timers
+      // 6. Animation state, movement footstep cues & timers
       player.animTime += dt;
       player.landingSquash = Math.max(0, player.landingSquash - dt);
       player.interactPulse = Math.max(0, player.interactPulse - dt);
+
+      if (player.grounded && Math.abs(player.vx) > 55) {
+        player.stepTimer = (player.stepTimer || 0) - dt;
+        if (player.stepTimer <= 0) {
+          player.stepParity = player.stepParity ? 0 : 1;
+          this.audio.playCue("step", { parity: player.stepParity });
+          player.stepTimer = 0.24;
+        }
+      } else {
+        player.stepTimer = 0.06;
+      }
 
       if (!player.grounded) {
         player.animState = player.vy < 0 ? "jumping" : "falling";
@@ -3031,7 +3249,7 @@
           text: `Pulse Sequence Started (${ps.requiredPulses} Beats)`,
           timer: 1.3
         };
-        this.audio.playCue("interact");
+        this.audio.playCue("pulseStart");
         return { handled: true, outcome: "pulse_started", target: sol };
       }
 
@@ -3075,7 +3293,7 @@
           text: `PULSE ${ps.completedPulses}/${ps.requiredPulses} ✓`,
           timer: 0.75
         };
-        this.audio.playCue("aligned");
+        this.audio.playCue("pulseBeat", { step: ps.completedPulses });
         return { handled: true, outcome: "pulse_hit", target: sol };
       }
 
@@ -3092,7 +3310,7 @@
         text: `${isEarly ? "TOO EARLY" : "TOO LATE"} · Sequence Reset`,
         timer: 1.25
       };
-      this.audio.playCue("misaligned");
+      this.audio.playCue("pulseMiss");
       return { handled: true, outcome: "pulse_miss", target: sol };
     }
 
@@ -3147,7 +3365,7 @@
               text: "MISSED BEAT · Sequence Reset",
               timer: 1.25
             };
-            this.audio.playCue("misaligned");
+            this.audio.playCue("pulseMiss");
           }
         }
       }
@@ -3359,7 +3577,8 @@
 
       return {
         config: cfg,
-        clouds
+        clouds,
+        exposeSoundTimer: 0
       };
     }
 
@@ -3424,6 +3643,13 @@
           runtimeLevel.contamination.max,
           runtimeLevel.contamination.current + cfg.ratePerSec * dt
         );
+        sporeState.exposeSoundTimer = (sporeState.exposeSoundTimer || 0) - dt;
+        if (sporeState.exposeSoundTimer <= 0) {
+          this.audio.playCue("sporeTick");
+          sporeState.exposeSoundTimer = 0.65;
+        }
+      } else {
+        sporeState.exposeSoundTimer = 0;
       }
 
       return {
@@ -3634,6 +3860,8 @@
       this.btnMenuResetProgress = document.getElementById("btn-menu-reset-progress");
 
       this.btnAudio = document.getElementById("btn-audio");
+      this.audioVolumeSlider = document.getElementById("audio-volume-slider");
+      this.audioVolumeValue = document.getElementById("audio-volume-value");
 
       this.assets = new AssetManager();
       this.audio = new AudioManager();
@@ -3681,6 +3909,7 @@
       this._handleResize();
       this.stateManager.resetState(GAME_CONFIG.STATES.MAIN_MENU, this.progression.currentLevelId);
       this._syncProgressionUI();
+      this._syncAudioUI();
       this._startLoop();
     }
 
@@ -3808,9 +4037,14 @@
       });
 
       this.btnAudio.addEventListener("click", () => {
-        const muted = this.audio.toggleMute();
-        this.btnAudio.textContent = muted ? "Audio: Off" : "Audio: On";
-        this.btnAudio.setAttribute("aria-pressed", String(!muted));
+        this.audio.toggleMute();
+        this._syncAudioUI();
+      });
+
+      this.audioVolumeSlider.addEventListener("input", (event) => {
+        const pct = Number(event.target.value);
+        this.audio.setVolume(pct / 100);
+        this._syncAudioUI();
       });
 
       this.canvas.addEventListener("click", (event) => {
@@ -3902,6 +4136,21 @@
 
     _highlightActiveWingCard() {
       this._buildWingSelectorCards();
+    }
+
+    _syncAudioUI() {
+      const muted = this.audio.muted || this.audio.volume <= 0;
+      const pct = this.audio.getVolumePercent();
+      if (this.btnAudio) {
+        this.btnAudio.textContent = muted ? "Audio: Off" : "Audio: On";
+        this.btnAudio.setAttribute("aria-pressed", String(!muted));
+      }
+      if (this.audioVolumeSlider) {
+        this.audioVolumeSlider.value = String(pct);
+      }
+      if (this.audioVolumeValue) {
+        this.audioVolumeValue.textContent = muted ? "Muted" : `${pct}%`;
+      }
     }
 
     _syncProgressionUI() {

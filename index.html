@@ -94,9 +94,25 @@
       <div class="header-controls">
         <button id="btn-pause" class="brass-btn brass-btn--ghost is-hidden" type="button">Pause</button>
         <button id="btn-wings" class="brass-btn" type="button">Wings (1–8)</button>
-        <button id="btn-audio" class="brass-btn brass-btn--ghost" type="button" aria-pressed="false">
-          Audio: Off
-        </button>
+        <div class="audio-control-group" aria-label="Audio Controls">
+          <button id="btn-audio" class="brass-btn brass-btn--ghost" type="button" aria-pressed="true">
+            Audio: On
+          </button>
+          <label class="volume-control" for="audio-volume-slider">
+            <span class="sr-only">Volume</span>
+            <input
+              id="audio-volume-slider"
+              class="volume-slider"
+              type="range"
+              min="0"
+              max="100"
+              step="5"
+              value="70"
+              aria-label="Master audio volume"
+            />
+            <span id="audio-volume-value" class="volume-value">70%</span>
+          </label>
+        </div>
       </div>
     </header>
 
